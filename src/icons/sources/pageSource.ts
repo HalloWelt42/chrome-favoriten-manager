@@ -10,6 +10,11 @@ const PAGE_TIMEOUT_MS = 6000;
 const MANIFEST_TIMEOUT_MS = 4000;
 const MAX_HTML_BYTES = 512 * 1024;
 const MAX_MANIFEST_BYTES = 256 * 1024;
+/**
+ * Übliche Orte des Manifests am Ursprung. Liegt die Seite hinter einer Anmeldung (401, ohne Kekse abgerufen),
+ * bleiben Manifest und Symbole oft trotzdem offen, damit Startbildschirme sie holen können.
+ */
+export const MANIFEST_PFADE = ['/site.webmanifest', '/manifest.webmanifest', '/manifest.json'] as const;
 
 export function parseSizes(sizes: string | null | undefined): number | 'any' {
   if (!sizes) return 0;
@@ -78,25 +83,34 @@ export function iconsFromManifest(manifest: unknown, manifestUrl: string): IconC
   return out;
 }
 
+async function manifestIcons(url: string, signal: AbortSignal): Promise<IconCandidate[]> {
+  const manifest = await fetchRemote({ url, timeoutMs: MANIFEST_TIMEOUT_MS, maxBytes: MAX_MANIFEST_BYTES }, signal);
+  if (!manifest?.ok || manifest.exceeded) return [];
+  try {
+    return iconsFromManifest(JSON.parse(decodeText(manifest.body)), manifest.finalUrl);
+  } catch {
+    return [];   // kaputtes Manifest: die übrigen Quellen reichen
+  }
+}
+
 export const pageSource: IconSource = {
   id: 'page',
   priority: 10,
   available: (ctx) => ctx.canFetchSites && /^https?:/i.test(ctx.pageUrl),
   async discover(ctx: DiscoveryContext): Promise<IconCandidate[]> {
     const page = await fetchRemote({ url: ctx.pageUrl, timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_HTML_BYTES, stopAfterHead: true }, ctx.signal);
-    if (!page || !page.ok) return [];
-    if (page.contentType && !page.contentType.includes('html')) return [];
-    const { candidates, manifestUrl } = iconsFromHtml(decodeText(page.body), page.finalUrl);
-    if (manifestUrl) {
-      const manifest = await fetchRemote({ url: manifestUrl, timeoutMs: MANIFEST_TIMEOUT_MS, maxBytes: MAX_MANIFEST_BYTES }, ctx.signal);
-      if (manifest?.ok && !manifest.exceeded) {
-        try {
-          candidates.push(...iconsFromManifest(JSON.parse(decodeText(manifest.body)), manifest.finalUrl));
-        } catch {
-          // Kaputtes Manifest: die übrigen Kandidaten reichen.
-        }
-      }
+    const lesbar = page?.ok && (!page.contentType || page.contentType.includes('html'));
+    if (lesbar) {
+      const { candidates, manifestUrl } = iconsFromHtml(decodeText(page.body), page.finalUrl);
+      if (manifestUrl) candidates.push(...(await manifestIcons(manifestUrl, ctx.signal)));
+      return candidates;
     }
-    return candidates;
+    // Seite gesperrt oder kein HTML: das Manifest an seinen üblichen Orten versuchen, das erste lesbare zählt.
+    for (const pfad of MANIFEST_PFADE) {
+      const url = resolveAgainst(pfad, ctx.pageUrl);
+      const icons = url ? await manifestIcons(url, ctx.signal) : [];
+      if (icons.length) return icons;
+    }
+    return [];
   }
 };
