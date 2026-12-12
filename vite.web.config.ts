@@ -9,7 +9,7 @@ import { defineConfig, type Plugin } from 'vite';
 
 const version = JSON.parse(readFileSync(resolve(__dirname, 'version.json'), 'utf8')) as { voll: string };
 
-/** Symbole nur der Webseite (tools/web-symbole.py); sie liegen im Wurzelverzeichnis. */
+/** Symbole nur der Webseite (tools/symbole.py); sie liegen im Wurzelverzeichnis. */
 const WEB_ICONS = resolve(__dirname, 'src/web/icons');
 
 /** Manifest für "Zum Home-Bildschirm": eigenes Fenster ohne Adressleiste, Icon von FavGrid. */
@@ -31,6 +31,7 @@ function webManifest(): Plugin {
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
           { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       };

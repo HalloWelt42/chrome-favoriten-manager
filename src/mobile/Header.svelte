@@ -5,6 +5,7 @@
    */
   import { formatNumber, t } from '../i18n';
   import { syncView } from '../newtab/syncState.svelte';
+  import AppLogo from '../ui/AppLogo.svelte';
   import { app } from '../newtab/state.svelte';
   import { drag } from './drag.svelte';
   import { mobile } from './ui.svelte';
@@ -39,7 +40,7 @@
 
 <header class="head">
   <div class="line">
-    <span class="brand"><span class="logo"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i></span>FavGrid</span>
+    <span class="brand"><AppLogo />FavGrid</span>
     <button type="button" class="tool sync {syncView.lamp}" data-action="sync" title={t('syncLampTitle', syncView.label)} onclick={openSync}>
       <span class="lamp" aria-hidden="true"></span>{syncView.shortLabel}
     </button>
@@ -100,16 +101,6 @@
     font-weight: 700;
   }
 
-  .logo {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 7px;
-    background: var(--accent);
-    color: var(--accent-contrast);
-    font-size: 15px;
-  }
 
   .tool {
     display: inline-flex;

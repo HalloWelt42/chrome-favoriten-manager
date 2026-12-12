@@ -9,6 +9,7 @@
   import { appVersion } from '../../app/services';
   import { SMART_VIEWS } from '../../domain/smartViews';
   import { formatNumber, t } from '../../i18n';
+  import AppLogo from '../../ui/AppLogo.svelte';
   import { menu } from '../../ui/menu.svelte';
   import { DRAG_GROUP, dragState } from '../drag.svelte';
   import { groupMenu } from '../menus';
@@ -61,7 +62,7 @@
 
 <aside class="sidebar" aria-label={t('sidebarLabel')}>
   <div class="brand" title={`${t('versionTitle')}: ${appVersion()}`}>
-    <span class="logo"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i></span>
+    <AppLogo />
     <span class="title">FavGrid</span>
     <span class="version">{version}</span>
   </div>
@@ -167,17 +168,6 @@
     min-width: 0;
   }
 
-  .logo {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 7px;
-    background: var(--accent);
-    color: var(--accent-contrast);
-    font-size: 15px;
-  }
 
   .version {
     margin-left: auto;
