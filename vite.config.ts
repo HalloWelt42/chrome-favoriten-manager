@@ -35,7 +35,8 @@ function extensionFiles(dev: boolean, grantSiteAccess: boolean): Plugin {
       }
       if (dev) {
         // Die Seiten lesen diese Datei und laden sich bei einem neuen Build selbst neu.
-        this.emitFile({ type: 'asset', fileName: 'build-stamp.json', source: JSON.stringify({ stamp: Date.now() }) });
+        // Die Fassung darin zeigt den Seiten, ob die geladene Erweiterung älter ist als die Dateien.
+        this.emitFile({ type: 'asset', fileName: 'build-stamp.json', source: JSON.stringify({ stamp: Date.now(), version: version.voll }) });
         // Startbestand aus tools/altdaten-auslesen.mjs, nur lokal, nie im Repo.
         const seed = resolve(__dirname, '.test-daten/seed.json');
         if (existsSync(seed)) this.emitFile({ type: 'asset', fileName: 'seed.json', source: readFileSync(seed) });
