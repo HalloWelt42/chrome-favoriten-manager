@@ -2,18 +2,24 @@
  * Build der Webseite: dieselbe Oberfläche wie im Browser, ausgeliefert vom Sync-Server
  * (server/, FAVGRID_WEB). Die Plattform wechselt über __WEB__ (siehe src/platform).
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, type Plugin } from 'vite';
 
 const version = JSON.parse(readFileSync(resolve(__dirname, 'version.json'), 'utf8')) as { voll: string };
 
+/** Symbole nur der Webseite (tools/web-symbole.py); sie liegen im Wurzelverzeichnis. */
+const WEB_ICONS = resolve(__dirname, 'src/web/icons');
+
 /** Manifest für "Zum Home-Bildschirm": eigenes Fenster ohne Adressleiste, Icon von FavGrid. */
 function webManifest(): Plugin {
   return {
     name: 'favgrid-web-manifest',
     generateBundle() {
+      for (const file of readdirSync(WEB_ICONS)) {
+        this.emitFile({ type: 'asset', fileName: file, source: readFileSync(resolve(WEB_ICONS, file)) });
+      }
       const manifest = {
         name: 'FavGrid',
         short_name: 'FavGrid',
@@ -22,7 +28,11 @@ function webManifest(): Plugin {
         display: 'standalone',
         background_color: '#0e0f14',
         theme_color: '#0e0f14',
-        icons: [16, 32, 48, 128].map((size) => ({ src: `/assets/icons/icon-${size}.png`, sizes: `${size}x${size}`, type: 'image/png' }))
+        icons: [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
       };
       this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: JSON.stringify(manifest, null, 2) });
     }
