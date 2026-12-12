@@ -54,16 +54,6 @@
     if (app.library && app.view.kind === 'cleanup') app.returnToGroup();
   });
 
-  // Papierkorb und Sicherungsstände sind am Telefon Seiten unter Mehr, keine Dialoge (auch wenn sie von anderswo
-  // geöffnet werden, etwa aus einer Meldung).
-  $effect(() => {
-    const kind = app.dialog?.kind;
-    if (kind !== 'trash' && kind !== 'snapshots') return;
-    app.closeDialog();
-    mobile.more = true;
-    mobile.page = kind;
-  });
-
   // Anordnen endet, sobald es nicht mehr geht (Suche, andere Sortierung, automatische Gruppe).
   $effect(() => {
     if (mobile.arranging && (!drag.available || tab !== 'start')) mobile.arranging = false;
@@ -121,24 +111,9 @@
 <ToastHost />
 
 <style>
-  /* Wie die BücherFreunde-App, deren Kopf und Fußleiste am iPhone sauber sitzen (Nutzer 12.12.2026): die App steht im
-     Fluss der Seite, body ist so hoch wie der sichtbare Schirm (100dvh), die Wurzel füllt ihn; nicht fest (position:
-     fixed, inset 0) über den Schirm gelegt. Kopf- und Fußhöhe, sichere Ränder und das Festhalten von html und body
-     kommen weiter vom Rahmen (data-rahmen). */
-  :global(:root:has([data-rahmen='app']) body) {
-    height: 100vh;
-    height: 100dvh;
-  }
-
-  :global(:root:has([data-rahmen='app']) #app) {
-    height: 100%;
-  }
-
-  .frame[data-rahmen='app'] {
-    position: relative;
-    inset: auto;
+  /* Lage, Höhe und sichere Ränder setzt der Rahmen (data-rahmen="app"); hier nur die Ebene über dem Hintergrund. */
+  .frame {
     z-index: 1;
-    height: 100%;
   }
 
   .body {
