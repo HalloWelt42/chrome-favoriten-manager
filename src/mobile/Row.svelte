@@ -35,18 +35,19 @@
 </button>
 
 <style>
+  /* Zeile wie in den Appkern-Apps (.mobil .t-zeile); in einer Liste trennt eine Linie die Zeilen. */
   .row {
     display: grid;
-    grid-template-columns: 30px minmax(0, 1fr) auto;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 10px;
+    gap: 14px;
     width: 100%;
-    min-height: 48px;
-    padding: 0 10px;
+    min-height: 52px;
+    padding: 8px 12px;
     border: none;
-    border-radius: var(--radius-s);
+    border-radius: 0;
     background: none;
-    color: var(--text-muted);
+    color: var(--text);
     font: inherit;
     text-align: left;
   }
@@ -80,11 +81,15 @@
     opacity: 0.45;
   }
 
+  :global(.row + .row) {
+    border-top: 1px solid var(--line);
+  }
+
   .symbol {
     display: grid;
     place-items: center;
     color: var(--text-faint);
-    font-size: 17px;
+    font-size: 20px;
   }
 
   .emoji {

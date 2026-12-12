@@ -9,7 +9,7 @@
   import AppLogo from '../ui/AppLogo.svelte';
   import { app } from '../newtab/state.svelte';
   import { drag } from './drag.svelte';
-  import { mobile } from './ui.svelte';
+  import { mobile, pageTitle } from './ui.svelte';
 
   interface Props {
     tab: 'start' | 'library' | 'more';
@@ -21,6 +21,8 @@
   syncView.start();
 
   const searchable = $derived(tab === 'start' || tab === 'library');
+  /** Offene Unterseite von Mehr: der Kopf zeigt Zurück und ihren Titel. */
+  const subpage = $derived(tab === 'more' ? mobile.page : null);
 
   // Gewählte Gruppe im Reiterband sichtbar halten.
   $effect(() => {
@@ -49,15 +51,22 @@
 </script>
 
 <header class="head" data-rahmen="kopf">
-  <div class="line">
-    <span class="brand"><AppLogo />FavGrid</span>
-    <button type="button" class="tool sync {syncView.lamp}" data-action="sync" title={t('syncLampTitle', syncView.label)} onclick={openSync}>
-      <span class="lamp" aria-hidden="true"></span>{syncView.shortLabel}
+  {#if subpage}
+    <button type="button" class="rund" data-action="back" aria-label={t('mobileMore')} title={t('mobileMore')} onclick={() => (mobile.page = null)}>
+      <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
     </button>
-    <button type="button" class="tool" data-action="theme" data-theme={app.settings.theme} title={t(theme.label)} aria-label={t(theme.label)} onclick={nextTheme}>
-      <i class={theme.icon} aria-hidden="true"></i>
-    </button>
-  </div>
+    <h1>{pageTitle(subpage)}</h1>
+  {:else if tab === 'more'}
+    <h1>{t('mobileMore')}</h1>
+  {:else}
+    <h1 class="brand"><AppLogo />FavGrid</h1>
+  {/if}
+  <button type="button" class="pille sync {syncView.lamp}" data-action="sync" title={t('syncLampTitle', syncView.label)} onclick={openSync}>
+    <span class="punkt" aria-hidden="true"></span>{syncView.shortLabel}
+  </button>
+  <button type="button" class="rund" data-action="theme" data-theme={app.settings.theme} title={t(theme.label)} aria-label={t(theme.label)} onclick={nextTheme}>
+    <i class={theme.icon} aria-hidden="true"></i>
+  </button>
 </header>
 
 {#if searchable}
@@ -97,19 +106,88 @@
 {/if}
 
 <style>
-  /* Höhe und Abstand zur Statusleiste kommen vom Rahmen des Appkerns (data-rahmen="kopf"). */
+  /* Kopf wie in den Appkern-Apps (.mobil .t-kopf): Titel links, Pille und runder Knopf rechts.
+     Höhe und Abstand zur Statusleiste kommen vom Rahmen (data-rahmen="kopf"). */
   .head {
     display: flex;
     align-items: center;
+    gap: 8px;
     padding-inline: var(--rahmen-rand);
     background: var(--panel);
   }
 
-  .line {
-    display: flex;
+  h1 {
     flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 21px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .brand {
+    display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  .rund {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: var(--radius-s);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 17px;
+  }
+
+  .pille {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--radius-s);
+    background: var(--surface);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .punkt {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--text-faint);
+  }
+
+  .sync.ok .punkt {
+    background: var(--success);
+  }
+
+  .sync.running .punkt {
+    background: var(--warning);
+  }
+
+  .sync.error .punkt {
+    background: var(--danger);
+  }
+
+  .sync.waiting {
+    background: color-mix(in srgb, var(--warning) 18%, var(--surface));
+    color: var(--warning);
+  }
+
+  .sync.waiting .punkt {
+    background: var(--warning);
   }
 
   /* Suche mit Gruppenmenü und Reiterband: fest unter dem Kopf, rollen nicht mit dem Inhalt. */
@@ -139,64 +217,6 @@
     backdrop-filter: var(--glass);
     color: var(--text-muted);
     font-size: 17px;
-  }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-right: auto;
-    font-size: var(--fs-large);
-    font-weight: 700;
-  }
-
-
-  .tool {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    height: 40px;
-    min-width: 44px;
-    padding: 0 11px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-s);
-    background: var(--surface);
-    backdrop-filter: var(--glass);
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--fs-small);
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  .lamp {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--text-faint);
-  }
-
-  .sync.ok .lamp {
-    background: var(--success);
-  }
-
-  .sync.running .lamp {
-    background: var(--warning);
-  }
-
-  .sync.error .lamp {
-    background: var(--danger);
-  }
-
-  .sync.waiting {
-    background: color-mix(in srgb, var(--warning) 18%, var(--surface));
-    color: var(--text);
-  }
-
-  .sync.waiting .lamp {
-    background: var(--warning);
-    box-shadow: 0 0 6px var(--warning);
   }
 
   .search {

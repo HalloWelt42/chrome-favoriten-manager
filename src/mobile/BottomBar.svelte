@@ -27,40 +27,39 @@
 </nav>
 
 <style>
+  /* Reiter wie in den Appkern-Apps (.mobil .t-reiter): ohne Kästen und ohne Rand, der gewählte nur in der Akzentfarbe.
+     Höhe und Lage ganz unten kommen vom Rahmen (data-rahmen="fuss"). */
   .bar {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    /* Höhe und Lage ganz unten kommen vom Rahmen des Appkerns (data-rahmen="fuss"). */
-    align-items: center;
-    padding-inline: 8px;
-    border-top: 1px solid var(--line);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     background: var(--panel);
     backdrop-filter: var(--glass-panel);
   }
 
   button {
-    display: grid;
-    justify-items: center;
-    align-content: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     gap: 3px;
-    height: 48px;
-    padding: 0 2px;
-    border: none;
-    border-radius: var(--radius-s);
-    background: none;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--text-faint);
     font: inherit;
     font-size: 12px;
-    font-weight: 600;
     white-space: nowrap;
   }
 
   button i {
-    font-size: 19px;
+    font-size: 21px;
   }
 
   button.active {
-    background: var(--surface-select);
-    color: var(--text);
+    color: var(--accent);
+    font-weight: 600;
   }
 </style>

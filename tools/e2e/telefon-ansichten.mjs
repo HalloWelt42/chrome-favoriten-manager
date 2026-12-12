@@ -112,7 +112,7 @@ try {
     const slug = label.toLowerCase().replace(/[^a-zäöüß0-9]+/g, '-');
     await inspect(`${String(n++).padStart(2, '0')}-${slug}`);
     // Zurück: Unterseite über den Zurück-Knopf, Dialoge über Schließen.
-    if (await page.locator('.sub .back').count()) await page.locator('.sub .back').tap();
+    if (await page.locator('[data-action="back"]').count()) await page.locator('[data-action="back"]').tap();
     else while (await page.locator('.backdrop').count()) await page.keyboard.press('Escape');
     if (!(await page.locator('.scroller button.row').count())) await page.locator('[data-tab="more"]').tap();
     await page.waitForSelector('.scroller button.row');

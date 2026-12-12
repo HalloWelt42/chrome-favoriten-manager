@@ -14,14 +14,8 @@
   import { hostOf, relativeTime, syncView } from '../newtab/syncState.svelte';
   import { app } from '../newtab/state.svelte';
   import Row from './Row.svelte';
-  import { mobile, type Page } from './ui.svelte';
+  import { mobile } from './ui.svelte';
 
-  const PAGE_TITLES: Record<Page, string> = {
-    sync: t('sectionSync'),
-    appearance: t('mobileAccentBackground'),
-    labels: t('mobileLabelsTiles'),
-    about: t('mobileAbout')
-  };
 
   const archived = $derived(app.library?.favorites.filter((f) => f.archivedAt !== null).length ?? 0);
   const total = $derived(app.library?.favorites.length ?? 0);
@@ -57,10 +51,6 @@
 
 {#if mobile.page}
   <div class="sub">
-    <header data-rahmen="kopf">
-      <button type="button" class="back" onclick={() => (mobile.page = null)}><i class="fa-solid fa-chevron-left" aria-hidden="true"></i>{t('mobileMore')}</button>
-      <b>{PAGE_TITLES[mobile.page]}</b>
-    </header>
     <div class="content">
       {#if mobile.page === 'sync'}
         <SyncSection />
@@ -76,8 +66,7 @@
   </div>
 {:else}
   <div class="scroller">
-    <h2>{t('mobileMore')}</h2>
-
+    <h3>{t('sectionSync')}</h3>
     <section class="card sync {syncView.lamp}">
       <div class="status">
         <span class="lamp" aria-hidden="true"></span>
@@ -126,26 +115,23 @@
     height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0 12px 24px;
+    padding: 0 var(--rahmen-rand) var(--rahmen-rand);
   }
 
-  h2 {
-    margin: 8px 4px 14px;
-    font-size: var(--fs-title);
-  }
-
+  /* Gruppenüberschrift wie .mobil .t-gruppe. */
   h3 {
-    margin: 18px 6px 6px;
+    margin: 0;
+    padding: 16px 4px 6px;
     color: var(--text-faint);
-    font-size: var(--fs-small);
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
   }
 
+  /* Gruppierte Liste wie in den Appkern-Apps (.mobil .t-liste): eine Fläche, Zeilen mit Trennlinie, kein Innenrand. */
   .card {
-    padding: 4px;
-    border: 1px solid var(--line);
+    overflow: hidden;
     border-radius: var(--radius-m);
     background: var(--surface);
     backdrop-filter: var(--glass);
@@ -153,10 +139,12 @@
 
   .status {
     display: grid;
-    grid-template-columns: 30px minmax(0, 1fr) auto;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 10px;
-    padding: 8px 6px 8px 10px;
+    gap: 14px;
+    min-height: 60px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
   }
 
   .lamp {
@@ -213,35 +201,8 @@
 
   .sub {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     height: 100%;
   }
 
-  .sub header {
-    display: grid;
-    grid-template-columns: 1fr minmax(0, auto) 1fr;
-    align-items: center;
-    /* Auf Unterseiten ist dies der Kopf des Rahmens: Höhe und Abstand zur Statusleiste kommen von dort. */
-    padding-inline: 8px;
-  }
-
-  .sub header b {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: var(--fs-large);
-  }
-
-  .back {
-    justify-self: start;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 8px;
-    border: none;
-    background: none;
-    color: var(--accent);
-    font: inherit;
-  }
 </style>

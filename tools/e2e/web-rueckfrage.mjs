@@ -72,8 +72,8 @@ try {
   // P: abgleichen, Lampe und Zeile auf Mehr, Rückfrage als Seite, verwerfen.
   await p.locator('[data-action="sync"]').tap();
   await p.locator('[data-action="sync-now"]').tap();
-  await p.waitForSelector('.tool.sync.waiting', { timeout: 20000 });
-  const lampP = (await p.locator('.tool.sync').innerText()).trim();
+  await p.waitForSelector('.pille.sync.waiting', { timeout: 20000 });
+  const lampP = (await p.locator('.pille.sync').innerText()).trim();
   check(`Telefon: Lampe zeigt "${lampP}"`, lampP === `${size + 1} warten`);
   await p.screenshot({ path: join(SHOTS, '01-telefon-mehr.png') });
   await p.locator('button.row.notice').tap();
@@ -83,7 +83,7 @@ try {
   await p.waitForTimeout(300);
   await p.screenshot({ path: join(SHOTS, '02-telefon-rueckfrage.png') });
   await p.locator('[data-action="review-discard"]').tap();
-  await p.waitForSelector('.tool.sync.ok', { timeout: 20000 });
+  await p.waitForSelector('.pille.sync.ok', { timeout: 20000 });
   await p.locator('.bar button, nav button', { hasText: 'Start' }).first().tap();
   await p.locator('[aria-label="Alle Gruppen"]').tap();
   const groupsP = await p.locator('.sheet').innerText();
@@ -130,10 +130,10 @@ try {
   // P sieht die Gruppe noch und wird für das endgültige Entfernen neu gefragt.
   await p.locator('[data-action="sync"]').tap();
   await p.locator('[data-action="sync-now"]').tap();
-  await p.waitForSelector('.tool.sync.waiting', { timeout: 20000 });
+  await p.waitForSelector('.pille.sync.waiting', { timeout: 20000 });
   await p.locator('button.row.notice').tap();
   await p.locator('[data-action="review-accept"]').tap();
-  await p.waitForSelector('.tool.sync.ok', { timeout: 20000 });
+  await p.waitForSelector('.pille.sync.ok', { timeout: 20000 });
   check('Telefon: für das endgültige Entfernen neu gefragt und übernommen', true);
   await p.locator('button.row', { hasText: 'Papierkorb' }).tap();
   await p.waitForSelector('.by-sync');

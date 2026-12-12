@@ -5,7 +5,7 @@
    */
   // Kopf, Fußleiste, sichere Ränder und App-Höhe am Telefon: die eine Wahrheit aus dem Appkern (Hausregel).
   import 'appkern-oberflaeche/rahmen.css';
-  import { onMount } from 'svelte';
+  import { onMount, type Snippet } from 'svelte';
   import { t } from '../i18n';
   import { useAppearance } from '../newtab/appearance.svelte';
   import Background from '../newtab/components/Background.svelte';
@@ -24,6 +24,13 @@
   import MorePage from './MorePage.svelte';
   import StartView from './StartView.svelte';
   import { mobile } from './ui.svelte';
+
+  interface Props {
+    /** Band unter dem Kopf, etwa eine neue Fassung der Webseite (nur die Webseite setzt es). */
+    band?: Snippet;
+  }
+
+  let { band }: Props = $props();
 
   useAppearance();
 
@@ -56,7 +63,8 @@
 {#if app.library}
   <Background />
   <div class="frame" data-rahmen="app">
-    {#if tab !== 'more' || !mobile.page}<Header {tab} />{/if}
+    <Header {tab} />
+    {@render band?.()}
     <main class="body" data-rahmen="inhalt">
       {#if tab === 'start'}
         <StartView />
@@ -120,7 +128,6 @@
     align-items: center;
     gap: 12px;
     padding-inline: var(--rahmen-rand);
-    border-top: 1px solid var(--line);
     background: var(--panel);
     backdrop-filter: var(--glass-panel);
     color: var(--text-muted);

@@ -2,6 +2,7 @@
  * Zustand der Telefon-Oberfläche, der nur hier gilt: offenes Blatt, offene Seite, Reiter "Mehr"
  * und Anordnen. Alles über Favoriten und Gruppen bleibt im gemeinsamen Zustand (app).
  */
+import { t, type MessageKey } from '../i18n';
 import type { MenuItem } from '../ui/menu.svelte';
 
 export type Sheet =
@@ -11,6 +12,16 @@ export type Sheet =
 
 /** Ganze Seiten über dem Reiter "Mehr". */
 export type Page = 'sync' | 'appearance' | 'labels' | 'about';
+
+/** Titel der Seiten; der Kopf zeigt ihn (eine Stelle, keine zweite Überschrift auf der Seite). */
+const PAGE_TITLES: Record<Page, MessageKey> = {
+  sync: 'sectionSync',
+  appearance: 'mobileAccentBackground',
+  labels: 'mobileLabelsTiles',
+  about: 'mobileAbout'
+};
+
+export const pageTitle = (page: Page): string => t(PAGE_TITLES[page]);
 
 class MobileUi {
   more = $state(false);
