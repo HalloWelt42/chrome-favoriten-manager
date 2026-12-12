@@ -12,12 +12,14 @@
   import { syncView } from '../newtab/syncState.svelte';
   import { t } from '../i18n';
   import { fassung } from './fassung.svelte';
+  import { startMessung } from './messung';
   import { startSyncLoop } from './syncLoop';
 
   const phone = new MediaQuery(MOBILE_QUERY);
 
   syncView.start();
   fassung.start();
+  startMessung(); // vorübergehend, HELF-488
 
   $effect(() => {
     if (syncView.connection) startSyncLoop();
