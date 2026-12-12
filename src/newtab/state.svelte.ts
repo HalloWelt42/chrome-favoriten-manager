@@ -28,7 +28,8 @@ export type Dialog =
   | { kind: 'moveOrigins' }
   | { kind: 'shortNames' }
   | { kind: 'split'; groupId: string }
-  | { kind: 'syncSetup' };
+  | { kind: 'syncSetup' }
+  | { kind: 'syncReview' };
 
 /** Abschnitte der Einstellungen. */
 export type SettingsSection = 'appearance' | 'grid' | 'labels' | 'behavior' | 'icons' | 'sync' | 'data' | 'about';

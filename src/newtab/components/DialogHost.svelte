@@ -10,6 +10,7 @@
   import SnapshotsDialog from '../dialogs/SnapshotsDialog.svelte';
   import TrashDialog from '../dialogs/TrashDialog.svelte';
   import SyncSetupDialog from '../dialogs/SyncSetupDialog.svelte';
+  import SyncReviewDialog from '../dialogs/SyncReviewDialog.svelte';
   import { app, type Dialog } from '../state.svelte';
 
   interface Props {
@@ -45,6 +46,8 @@
       <SplitGroupDialog groupId={d.groupId} />
     {:else if d.kind === 'syncSetup'}
       <SyncSetupDialog />
+    {:else if d.kind === 'syncReview'}
+      <SyncReviewDialog />
     {/if}
   {/key}
 {/if}

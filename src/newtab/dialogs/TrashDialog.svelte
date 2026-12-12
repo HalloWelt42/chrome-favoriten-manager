@@ -117,8 +117,9 @@
             </span>
             <span class="where"></span>
           {/if}
+          <span class="mark">{#if entry.removedBySync}<span class="by-sync" title={t('trashRemovedBySyncTitle')}><i class="fa-solid fa-rotate" aria-hidden="true"></i>{t('trashRemovedBySync')}</span>{/if}</span>
           <span class="date">{formatDateTime(entry.deletedAt)}</span>
-          <Button icon="fa-solid fa-rotate-left" title={t('restoreTitle')} onclick={() => restore([entry.id])}>{t('restore')}</Button>
+          <span class="act"><Button icon="fa-solid fa-rotate-left" title={t('restoreTitle')} onclick={() => restore([entry.id])}>{t('restore')}</Button></span>
         </li>
       {/each}
     </ul>
@@ -169,7 +170,7 @@
 
   li {
     display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 0.6fr) auto auto;
+    grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 0.6fr) auto auto auto;
     align-items: center;
     gap: 12px;
     padding: 6px 10px;
@@ -227,6 +228,18 @@
     font-size: var(--fs-small);
   }
 
+  .by-sync {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    font-size: var(--fs-small);
+    border-radius: var(--radius-s);
+    background: var(--surface);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
   .empty {
     display: flex;
     flex-direction: column;
@@ -263,5 +276,54 @@
 
   .spacer {
     flex: 1;
+  }
+
+  /* Telefon: Name, Kennzeichen und Datum untereinander, Zurückholen nur als Zeichen. */
+  @media (max-width: 720px) {
+    li {
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
+      grid-template-areas:
+        'check thumb main act'
+        'check thumb mark act'
+        'check thumb date act';
+      row-gap: 2px;
+      column-gap: 10px;
+    }
+
+    .check {
+      grid-area: check;
+    }
+
+    .thumb {
+      grid-area: thumb;
+    }
+
+    .main {
+      grid-area: main;
+    }
+
+    .where {
+      display: none;
+    }
+
+    .mark {
+      grid-area: mark;
+    }
+
+    .mark:empty {
+      display: none;
+    }
+
+    .date {
+      grid-area: date;
+    }
+
+    .act {
+      grid-area: act;
+    }
+
+    .act :global(.btn > span) {
+      display: none;
+    }
   }
 </style>

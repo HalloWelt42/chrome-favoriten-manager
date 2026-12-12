@@ -8,6 +8,8 @@
     label: string;
     value?: string;
     active?: boolean;
+    /** Wartet auf den Nutzer (gelb hinterlegt). */
+    notice?: boolean;
     danger?: boolean;
     disabled?: boolean;
     chevron?: boolean;
@@ -17,10 +19,10 @@
     trailing?: Snippet;
   }
 
-  let { icon, emoji, label, value, active = false, danger = false, disabled = false, chevron = false, title, group, onclick, trailing }: Props = $props();
+  let { icon, emoji, label, value, active = false, notice = false, danger = false, disabled = false, chevron = false, title, group, onclick, trailing }: Props = $props();
 </script>
 
-<button type="button" class="row" class:active class:danger {disabled} {title} data-group={group} {onclick}>
+<button type="button" class="row" class:active class:notice class:danger {disabled} {title} data-group={group} {onclick}>
   <span class="symbol">
     {#if emoji}<span class="emoji">{emoji}</span>{:else if icon}<i class={icon} aria-hidden="true"></i>{/if}
   </span>
@@ -57,6 +59,16 @@
     background: var(--surface-select);
     color: var(--text);
     font-weight: 600;
+  }
+
+  .row.notice {
+    background: color-mix(in srgb, var(--warning) 14%, transparent);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .row.notice .symbol {
+    color: var(--warning);
   }
 
   .row.danger,

@@ -12,6 +12,8 @@ import { libraryRefs } from '../data/snapshots';
 import type { AssetRef, Library } from '../domain/types';
 import { formatHlc, ORIGIN, parseHlc, type Hlc } from './hlc';
 import { applyChanges, collectChanges, type ChangeSet } from './merge';
+import { keepRemovedInTrash } from './removed';
+import { REVIEW_THRESHOLD, reviewOf, reviewSize, type SyncReview } from './review';
 import { createSyncState, type SyncState } from './state';
 import type { SyncTransport } from './transport';
 import { imageId, openImage, openJson, sealImage, sealJson, VaultError, type VaultKeys } from './vault';
@@ -41,17 +43,21 @@ export interface SyncProgress {
   images: string;
   /** Beim nächsten Abgleich den fremden Stand übernehmen statt zusammenzuführen. */
   adopt: boolean;
+  /** Bis zu diesem Block hat jemand einem großen Schub zugestimmt. */
+  approvedUpTo: number;
 }
 
 /**
  * Wer einen Tresor anlegt, sendet beim ersten Mal alles. Wer einem beitritt, übernimmt den
  * fremden Stand und sendet danach nur, was er selbst stempelt (ab ORIGIN).
  */
-export const initialProgress = (adopt: boolean): SyncProgress => ({ cursor: 0, pushed: adopt ? ORIGIN : null, images: '', adopt });
+export const initialProgress = (adopt: boolean): SyncProgress => ({ cursor: 0, pushed: adopt ? ORIGIN : null, images: '', adopt, approvedUpTo: 0 });
 
 export interface RoundResult {
   progress: SyncProgress;
   received: number;
+  /** Zurückgehaltene Änderungen, die auf Zustimmung warten (0: keine). */
+  held: number;
   sent: number;
   imagesIn: number;
   imagesOut: number;
@@ -64,6 +70,9 @@ export interface RoundDeps {
   keys: VaultKeys;
   /** Speichert den Fortschritt sofort, damit ein abgebrochener Abgleich dort weitermacht. */
   saveProgress(progress: SyncProgress): Promise<void>;
+  /** Legt einen zurückgehaltenen Schub zur Rückfrage ab (null: keiner wartet). */
+  saveReview(review: SyncReview | null): Promise<void>;
+  now(): number;
 }
 
 const IMAGE_BATCH = 2000;
@@ -92,40 +101,93 @@ function emptied(library: Library, sync: SyncState): { library: Library; sync: S
   };
 }
 
-async function pull(deps: RoundDeps, progress: SyncProgress): Promise<{ progress: SyncProgress; received: number }> {
-  let received = 0;
+interface OpenBlock {
+  cursor: number;
+  block: SyncBlock;
+}
+
+/** Holt alle fremden Blöcke ab dem Stand, entschlüsselt; die Daten sind klein. */
+async function fetchBlocks(deps: RoundDeps, cursor: number): Promise<{ blocks: OpenBlock[]; cursor: number }> {
+  const blocks: OpenBlock[] = [];
   let more = true;
   while (more) {
-    const page = await deps.transport.pull(progress.cursor);
-    const blocks: SyncBlock[] = [];
+    const page = await deps.transport.pull(cursor);
     for (const raw of page.blocks) {
       if (raw.device === deps.transport.device) continue;
       const block = await openJson(deps.keys, raw.data);
       if (!isBlock(block)) throw new VaultError('bad-data');
-      blocks.push(block);
+      blocks.push({ cursor: raw.cursor, block });
     }
-    const adopt = progress.adopt;
-    if (blocks.length > 0 || adopt) {
-      await deps.library.merge(
-        (library, sync) => {
-          let state = adopt ? emptied(library, sync) : { library, sync };
-          let applied = 0;
-          for (const block of blocks) {
-            const result = applyChanges(state.library, state.sync, block.changes);
-            state = { library: result.library, sync: result.state };
-            applied += result.applied;
-          }
-          received += applied;
-          return applied > 0 || adopt ? state : null;
-        },
-        { snapshot: adopt }
-      );
-    }
-    progress = { ...progress, cursor: page.cursor, adopt: false };
-    await deps.saveProgress(progress);
+    cursor = page.cursor;
     more = page.more;
   }
-  return { progress, received };
+  return { blocks, cursor };
+}
+
+function applyBlocks(state: { library: Library; sync: SyncState }, blocks: OpenBlock[]): { library: Library; sync: SyncState; applied: number } {
+  let applied = 0;
+  for (const { block } of blocks) {
+    const result = applyChanges(state.library, state.sync, block.changes);
+    state = { library: result.library, sync: result.state };
+    applied += result.applied;
+  }
+  return { ...state, applied };
+}
+
+/**
+ * Führt Blöcke ein. Was dabei verschwindet, bleibt im Papierkorb dieses Geräts. Beim Übernehmen
+ * (Beitritt) wird der lokale Bestand ersetzt; davor sichert ein Sicherungsstand.
+ */
+async function mergeBlocks(deps: RoundDeps, blocks: OpenBlock[], adopt: boolean): Promise<number> {
+  let received = 0;
+  if (blocks.length === 0 && !adopt) return 0;
+  await deps.library.merge(
+    (library, sync) => {
+      const result = applyBlocks(adopt ? emptied(library, sync) : { library, sync }, blocks);
+      received = result.applied;
+      if (result.applied === 0 && !adopt) return null;
+      return { library: adopt ? result.library : keepRemovedInTrash(library, result.library, deps.now()), sync: result.sync };
+    },
+    { snapshot: adopt }
+  );
+  return received;
+}
+
+/**
+ * Fremde Änderungen holen. Bringen sie mehr als REVIEW_THRESHOLD Änderungen an Favoriten und
+ * Gruppen, die noch niemand freigegeben hat, wartet der Schub: der Stand bleibt, die Rückfrage
+ * liegt im Speicher. Freigegebenes (bis approvedUpTo) geht ohne Frage hinein.
+ */
+async function pull(deps: RoundDeps, progress: SyncProgress): Promise<{ progress: SyncProgress; received: number; held: number }> {
+  const fetched = await fetchBlocks(deps, progress.cursor);
+  if (progress.adopt) {
+    const received = await mergeBlocks(deps, fetched.blocks, true);
+    progress = { ...progress, cursor: fetched.cursor, adopt: false, approvedUpTo: fetched.cursor };
+    await deps.saveReview(null);
+    await deps.saveProgress(progress);
+    return { progress, received, held: 0 };
+  }
+
+  const approved = fetched.blocks.filter((b) => b.cursor <= progress.approvedUpTo);
+  const rest = fetched.blocks.filter((b) => b.cursor > progress.approvedUpTo);
+  let received = await mergeBlocks(deps, approved, false);
+
+  if (rest.length > 0) {
+    const { library, sync } = await deps.library.read();
+    const summary = reviewOf(library, applyBlocks({ library, sync }, rest).library);
+    if (reviewSize(summary) > REVIEW_THRESHOLD) {
+      const upTo = rest[rest.length - 1]!.cursor;
+      await deps.saveReview({ ...summary, upTo, createdAt: deps.now() });
+      progress = { ...progress, cursor: Math.max(progress.cursor, progress.approvedUpTo) };
+      await deps.saveProgress(progress);
+      return { progress, received, held: reviewSize(summary) };
+    }
+    received += await mergeBlocks(deps, rest, false);
+  }
+  progress = { ...progress, cursor: fetched.cursor };
+  await deps.saveReview(null);
+  await deps.saveProgress(progress);
+  return { progress, received, held: 0 };
 }
 
 async function push(deps: RoundDeps, progress: SyncProgress): Promise<{ progress: SyncProgress; sent: number }> {
@@ -189,5 +251,5 @@ export async function syncRound(deps: RoundDeps, start: SyncProgress): Promise<R
   const imagesIn = await imagesDown(deps, (await deps.library.read()).library);
   const pushed = await push(deps, pulled.progress);
   const up = await imagesUp(deps, pushed.progress, (await deps.library.read()).library);
-  return { progress: up.progress, received: pulled.received, sent: pushed.sent, imagesIn, imagesOut: up.count };
+  return { progress: up.progress, received: pulled.received, held: pulled.held, sent: pushed.sent, imagesIn, imagesOut: up.count };
 }

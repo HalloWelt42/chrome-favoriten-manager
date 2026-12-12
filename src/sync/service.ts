@@ -8,6 +8,7 @@
 import type { AssetStore } from '../data/assets';
 import type { KeyValueStore } from '../data/keyValue';
 import { initialProgress, syncRound, type SyncLibraryAccess, type SyncProgress } from './engine';
+import type { SyncReview } from './review';
 import { FavGridServer, ServerError, type Pairing, type ServerAccess, type ServerDevice, type ServerInfo, type ServerUsage } from './transport';
 import {
   decodeHeader,
@@ -25,6 +26,8 @@ import {
 export const SYNC_CONNECTION_KEY = 'syncConnection';
 export const SYNC_PROGRESS_KEY = 'syncProgress';
 export const SYNC_STATUS_KEY = 'syncStatus';
+/** Zurückgehaltener großer Schub, der auf Zustimmung wartet. */
+export const SYNC_REVIEW_KEY = 'syncReview';
 const SYNC_LOCK = 'favgrid-sync';
 
 export interface SyncConnection {
@@ -58,7 +61,7 @@ export interface SyncStatus {
   running: boolean;
   lastSuccess: number;
   lastError: { code: SyncErrorCode; detail: string; at: number } | null;
-  lastResult: { received: number; sent: number; imagesIn: number; imagesOut: number } | null;
+  lastResult: { received: number; held: number; sent: number; imagesIn: number; imagesOut: number } | null;
 }
 
 export const IDLE_STATUS: SyncStatus = { running: false, lastSuccess: 0, lastError: null, lastResult: null };
@@ -111,7 +114,34 @@ export class SyncService {
 
   private async progress(): Promise<SyncProgress> {
     const stored = await this.options.kv.get([SYNC_PROGRESS_KEY]);
-    return (stored[SYNC_PROGRESS_KEY] as SyncProgress | undefined) ?? initialProgress(false);
+    const progress = stored[SYNC_PROGRESS_KEY] as Partial<SyncProgress> | undefined;
+    // Ältere Stände kennen noch keine Freigabe.
+    return progress ? { ...initialProgress(false), ...progress, approvedUpTo: progress.approvedUpTo ?? 0 } : initialProgress(false);
+  }
+
+  async review(): Promise<SyncReview | null> {
+    const stored = await this.options.kv.get([SYNC_REVIEW_KEY]);
+    return (stored[SYNC_REVIEW_KEY] as SyncReview | undefined) ?? null;
+  }
+
+  /**
+   * Antwort auf die Rückfrage: accept führt den Schub beim folgenden Abgleich ein, discard
+   * verwirft ihn endgültig (dieses Gerät überspringt ihn). Danach gleicht es gleich ab.
+   */
+  async settleReview(decision: 'accept' | 'discard'): Promise<'done' | 'busy' | 'off' | 'failed'> {
+    const settle = async (): Promise<void> => {
+      const review = await this.review();
+      if (!review) return;
+      const progress = await this.progress();
+      const next: SyncProgress =
+        decision === 'accept'
+          ? { ...progress, approvedUpTo: Math.max(progress.approvedUpTo, review.upTo) }
+          : { ...progress, cursor: Math.max(progress.cursor, review.upTo), approvedUpTo: Math.max(progress.approvedUpTo, review.upTo) };
+      await this.options.kv.set({ [SYNC_PROGRESS_KEY]: next, [SYNC_REVIEW_KEY]: null });
+    };
+    if (typeof navigator !== 'undefined' && navigator.locks) await navigator.locks.request(SYNC_LOCK, settle);
+    else await settle();
+    return this.run({ wait: true });
   }
 
   server(connection: SyncConnection): FavGridServer {
@@ -141,12 +171,14 @@ export class SyncService {
             assets: this.options.assets,
             transport: this.server(connection).transport(connection.device),
             keys: await this.keys(connection),
-            saveProgress: (progress) => this.options.kv.set({ [SYNC_PROGRESS_KEY]: progress })
+            saveProgress: (progress) => this.options.kv.set({ [SYNC_PROGRESS_KEY]: progress }),
+            saveReview: (review) => this.options.kv.set({ [SYNC_REVIEW_KEY]: review }),
+            now: this.now
           },
           await this.progress()
         );
-        const { received, sent, imagesIn, imagesOut } = result;
-        await this.setStatus({ running: false, lastSuccess: this.now(), lastError: null, lastResult: { received, sent, imagesIn, imagesOut } });
+        const { received, held, sent, imagesIn, imagesOut } = result;
+        await this.setStatus({ running: false, lastSuccess: this.now(), lastError: null, lastResult: { received, held, sent, imagesIn, imagesOut } });
         return 'done';
       } catch (error) {
         // Auch null und andere Nicht-Fehler kommen hier an (etwa abgebrochene Anfragen der Datenbank).
@@ -182,6 +214,7 @@ export class SyncService {
     await this.options.kv.set({
       [SYNC_CONNECTION_KEY]: connection,
       [SYNC_PROGRESS_KEY]: initialProgress(adopt),
+      [SYNC_REVIEW_KEY]: null,
       [SYNC_STATUS_KEY]: IDLE_STATUS
     });
   }
@@ -265,6 +298,6 @@ export class SyncService {
   }
 
   private async forget(): Promise<void> {
-    await this.options.kv.set({ [SYNC_CONNECTION_KEY]: null, [SYNC_PROGRESS_KEY]: null, [SYNC_STATUS_KEY]: IDLE_STATUS });
+    await this.options.kv.set({ [SYNC_CONNECTION_KEY]: null, [SYNC_PROGRESS_KEY]: null, [SYNC_REVIEW_KEY]: null, [SYNC_STATUS_KEY]: IDLE_STATUS });
   }
 }

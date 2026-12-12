@@ -13,6 +13,10 @@
   syncView.start();
 
   function openSync(): void {
+    if (syncView.review) {
+      app.dialog = { kind: 'syncReview' };
+      return;
+    }
     app.settingsSection = 'sync';
     app.settingsOpen = true;
   }
@@ -164,6 +168,17 @@
 
   .sync.error .lamp {
     background: var(--danger);
+    opacity: 1;
+  }
+
+  .sync.waiting {
+    background: color-mix(in srgb, var(--warning) 18%, var(--surface));
+    color: var(--text);
+  }
+
+  .sync.waiting .lamp {
+    background: var(--warning);
+    box-shadow: 0 0 6px var(--warning);
     opacity: 1;
   }
 

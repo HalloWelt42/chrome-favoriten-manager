@@ -102,6 +102,8 @@ export function toRecords(lib: Library): Map<RecordKey, SyncRecord> {
   for (const group of lib.groups) put(groupRecord(group, null));
   for (const fav of lib.favorites) put(favoriteRecord(fav, null));
   for (const entry of lib.trash) {
+    // Vom Abgleich Entferntes gibt es nur hier; es geht nicht wieder hinaus.
+    if (entry.removedBySync) continue;
     if (entry.kind === 'favorite') put(favoriteRecord(entry.favorite, entry.deletedAt));
     else {
       put(groupRecord(entry.group, entry.deletedAt));
@@ -197,6 +199,13 @@ export function fromRecords(records: Iterable<SyncRecord>, local: Library, visit
     if (trashedAt !== null) trash.push({ id: favorite.id, kind: 'favorite', deletedAt: trashedAt, favorite });
     else if (trashedGroups.has(favorite.groupId)) trashedGroups.get(favorite.groupId)!.favorites.push(favorite);
     else active.push(favorite);
+  }
+  // Vom Abgleich Entferntes bleibt, solange der Datensatz nicht anderswo neu entstanden ist.
+  const known = new Set([...groups.map((g) => g.group.id), ...favorites.map((f) => f.favorite.id)]);
+  for (const entry of local.trash) {
+    if (!entry.removedBySync || known.has(entry.id)) continue;
+    if (entry.kind === 'group') trash.push({ ...entry, favorites: entry.favorites.filter((f) => !known.has(f.id)) });
+    else trash.push(entry);
   }
   trash.sort((a, b) => b.deletedAt - a.deletedAt);
 

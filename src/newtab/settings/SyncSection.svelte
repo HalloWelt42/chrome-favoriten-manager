@@ -234,7 +234,8 @@
     background: var(--text-faint);
   }
 
-  .ok .lamp {
+  .ok .lamp,
+  .waiting .lamp {
     background: var(--success);
   }
 

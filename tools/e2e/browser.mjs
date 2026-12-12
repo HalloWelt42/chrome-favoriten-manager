@@ -10,7 +10,7 @@ import { chromium } from 'playwright-core';
 const ROOT = resolve(import.meta.dirname, '../..');
 export const TEST_DIR = join(ROOT, '.test-daten');
 
-function findChromium() {
+export function findChromium() {
   if (process.env.FAVGRID_CHROMIUM) return process.env.FAVGRID_CHROMIUM;
   const cache = join(homedir(), 'Library/Caches/ms-playwright');
   const dirs = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse() : [];

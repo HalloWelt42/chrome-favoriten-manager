@@ -2,9 +2,11 @@
 import { sync } from '../app/services';
 import { platform } from '../platform';
 import { t, type MessageKey } from '../i18n';
-import { IDLE_STATUS, SYNC_CONNECTION_KEY, SYNC_STATUS_KEY, type SyncConnection, type SyncErrorCode, type SyncStatus } from '../sync/service';
+import { reviewSize, type SyncReview } from '../sync/review';
+import { IDLE_STATUS, SYNC_CONNECTION_KEY, SYNC_REVIEW_KEY, SYNC_STATUS_KEY, type SyncConnection, type SyncErrorCode, type SyncStatus } from '../sync/service';
 
-export type SyncLamp = 'off' | 'ok' | 'running' | 'error';
+/** waiting: ein großer Schub wartet auf Zustimmung. */
+export type SyncLamp = 'off' | 'ok' | 'running' | 'error' | 'waiting';
 
 export function relativeTime(ts: number, now = Date.now()): string {
   if (!ts) return t('syncNever');
@@ -34,12 +36,15 @@ class SyncView {
   /** Verbindung einmal gelesen (die Webseite entscheidet danach zwischen Beitritt und Oberfläche). */
   loaded = $state(false);
   status = $state<SyncStatus>(IDLE_STATUS);
+  /** Zurückgehaltener Schub, der auf Zustimmung wartet. */
+  review = $state<SyncReview | null>(null);
+  readonly waiting: number = $derived(this.review ? reviewSize(this.review) : 0);
   /** Tickt jede Minute, damit "vor 2 Min" weiterläuft. */
   now = $state(Date.now());
   private started = false;
 
   readonly lamp: SyncLamp = $derived(
-    !this.connection ? 'off' : this.status.running ? 'running' : this.status.lastError ? 'error' : 'ok'
+    !this.connection ? 'off' : this.status.running ? 'running' : this.status.lastError ? 'error' : this.review ? 'waiting' : 'ok'
   );
 
   readonly label: string = $derived(
@@ -49,11 +54,15 @@ class SyncView {
         ? t('syncRunning')
         : this.lamp === 'error'
           ? t('syncFailedShort')
-          : t('syncAgo', relativeTime(this.status.lastSuccess, this.now))
+          : this.lamp === 'waiting'
+            ? t('syncWaiting', this.waiting)
+            : t('syncAgo', relativeTime(this.status.lastSuccess, this.now))
   );
 
   /** Kurzform für enge Köpfe (Telefon): nur die Zeit seit dem letzten Abgleich. */
-  readonly shortLabel: string = $derived(this.lamp === 'ok' ? relativeTime(this.status.lastSuccess, this.now) : this.label);
+  readonly shortLabel: string = $derived(
+    this.lamp === 'ok' ? relativeTime(this.status.lastSuccess, this.now) : this.lamp === 'waiting' ? t('syncWaitingShort', this.waiting) : this.label
+  );
 
   start(): void {
     if (this.started) return;
@@ -63,7 +72,9 @@ class SyncView {
       this.loaded = true;
     });
     void sync.status().then((s) => (this.status = s));
+    void sync.review().then((r) => (this.review = r));
     platform.kv.onChanged((changes) => {
+      if (SYNC_REVIEW_KEY in changes) void sync.review().then((r) => (this.review = r));
       if (SYNC_CONNECTION_KEY in changes) void sync.connection().then((c) => (this.connection = c));
       if (SYNC_STATUS_KEY in changes) void sync.status().then((s) => (this.status = s));
     });
@@ -72,6 +83,12 @@ class SyncView {
 
   runNow(): Promise<unknown> {
     return sync.run({ wait: true });
+  }
+
+  /** Antwort auf die Rückfrage; danach gleicht das Gerät gleich ab. */
+  settle(decision: 'accept' | 'discard'): Promise<'done' | 'busy' | 'off' | 'failed'> {
+    this.review = null;
+    return sync.settleReview(decision);
   }
 }
 

@@ -65,13 +65,18 @@ export interface Group {
   updatedAt: number;
 }
 
-/** Papierkorb-Eintrag; seine Kennung ist die des Favoriten bzw. der Gruppe. */
+/**
+ * Papierkorb-Eintrag; seine Kennung ist die des Favoriten bzw. der Gruppe. removedBySync: ein
+ * Abgleich hat ihn entfernt (auf einem anderen Gerät endgültig gelöscht). Er liegt nur auf
+ * diesem Gerät und wird nie übertragen; zurückgeholt gilt er wieder überall.
+ */
 export type TrashEntry =
   | {
       id: string;
       kind: 'favorite';
       deletedAt: number;
       favorite: Favorite;
+      removedBySync?: true;
     }
   | {
       id: string;
@@ -79,6 +84,7 @@ export type TrashEntry =
       deletedAt: number;
       group: Group;
       favorites: Favorite[];
+      removedBySync?: true;
     };
 
 export type ThemeMode = 'dark' | 'light' | 'system';

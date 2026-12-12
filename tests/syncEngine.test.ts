@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { sha256Hex, type AssetStore } from '../src/data/assets';
 import { memoryStore } from '../src/data/keyValue';
 import { LibraryRepository, type SnapshotService } from '../src/data/repository';
-import { addFavorite, updateFavorite } from '../src/domain/library';
+import { addFavorite, purgeTrash, restoreFromTrash, trashFavorites, updateFavorite } from '../src/domain/library';
 import type { AssetRef } from '../src/domain/types';
 import type { SyncTransport } from '../src/sync/transport';
 import { SyncService } from '../src/sync/service';
@@ -161,5 +161,132 @@ describe('Abgleich zweier Geräte über einen Transport', () => {
     expect(await b.service.run()).toBe('failed');
     expect((await b.service.status()).lastError?.code).toBe('bad-data');
     expect((await b.repository.load()).favorites).toHaveLength(0);
+  });
+});
+
+describe('Regeln für eingehende Änderungen (HELF-457)', () => {
+  async function pair() {
+    const server = new MemoryServer();
+    const vault = await createVault('passphrase lang', { m: 256, t: 1 });
+    const a = device(server, 'A');
+    const b = device(server, 'B');
+    await a.repository.mutate((lib) => void addFavorite(lib, { url: 'https://start.de/' }, 100));
+    await connect(a, vault.root, false, 'A');
+    await a.service.run();
+    await connect(b, vault.root, true, 'B');
+    await b.service.run();
+    return { server, a, b };
+  }
+
+  const addMany = (dev: ReturnType<typeof device>, count: number) =>
+    dev.repository.mutate((lib) => {
+      for (let i = 0; i < count; i++) addFavorite(lib, { url: `https://neu-${i}.de/` }, 200 + i);
+    });
+
+  it('bis zu zehn Änderungen kommen ohne Frage', async () => {
+    const { a, b } = await pair();
+    await addMany(a, 10);
+    await a.service.run();
+    expect(await b.service.run()).toBe('done');
+    expect((await b.repository.load()).favorites).toHaveLength(11);
+    expect(await b.service.review()).toBeNull();
+  });
+
+  it('mehr als zehn warten auf Zustimmung, eigene Änderungen gehen trotzdem hinaus', async () => {
+    const { server, a, b } = await pair();
+    await addMany(a, 11);
+    await a.service.run();
+    await b.repository.mutate((lib) => void addFavorite(lib, { url: 'https://von-b.de/' }, 300));
+    const blocksBefore = server.blocks.length;
+    expect(await b.service.run()).toBe('done');
+    const review = await b.service.review();
+    expect(review?.added).toHaveLength(11);
+    expect((await b.repository.load()).favorites.map((f) => f.url)).toEqual(expect.not.arrayContaining(['https://neu-0.de/']));
+    expect(server.blocks.length).toBe(blocksBefore + 1);
+    expect((await b.service.status()).lastResult?.held).toBe(11);
+
+    // Ein weiterer Abgleich fragt weiter, statt still zu übernehmen.
+    await b.service.run();
+    expect((await b.repository.load()).favorites).toHaveLength(2);
+
+    expect(await b.service.settleReview('accept')).toBe('done');
+    expect((await b.repository.load()).favorites).toHaveLength(13);
+    expect(await b.service.review()).toBeNull();
+  });
+
+  it('Verwerfen überspringt den Schub endgültig, spätere Änderungen kommen wieder', async () => {
+    const { a, b } = await pair();
+    await addMany(a, 12);
+    await a.service.run();
+    await b.service.run();
+    expect(await b.service.settleReview('discard')).toBe('done');
+    expect((await b.repository.load()).favorites).toHaveLength(1);
+    expect(await b.service.review()).toBeNull();
+
+    await a.repository.mutate((lib) => void addFavorite(lib, { url: 'https://danach.de/' }, 900));
+    await a.service.run();
+    await b.service.run();
+    expect((await b.repository.load()).favorites.map((f) => f.url)).toContain('https://danach.de/');
+  });
+
+  it('endgültig Gelöschtes bleibt im Papierkorb des anderen Geräts und geht nicht zurück', async () => {
+    const { server, a, b } = await pair();
+    const start = (await a.repository.load()).favorites[0]!;
+    await a.repository.mutate((lib) => void trashFavorites(lib, [start.id], 400));
+    await a.service.run();
+    await b.service.run();
+    expect((await b.repository.load()).trash.map((e) => e.id)).toEqual([start.id]);
+
+    await a.repository.mutate((lib) => void purgeTrash(lib, 'all'));
+    await a.service.run();
+    await b.service.run();
+    const trashB = (await b.repository.load()).trash;
+    expect(trashB).toHaveLength(1);
+    expect(trashB[0]).toMatchObject({ id: start.id, removedBySync: true });
+
+    // B sendet den Eintrag nicht zurück: A bleibt leer.
+    const blocks = server.blocks.length;
+    await b.service.run();
+    expect(server.blocks.length).toBe(blocks);
+    await a.service.run();
+    expect((await a.repository.load()).trash).toHaveLength(0);
+
+    // Zurückholen auf B gilt wieder überall.
+    await b.repository.mutate((lib) => void restoreFromTrash(lib, [start.id], 500));
+    await b.service.run();
+    await a.service.run();
+    expect((await a.repository.load()).favorites.map((f) => f.id)).toContain(start.id);
+  });
+
+  it('auch ein Favorit, der aktiv war, landet beim Entfernen im Papierkorb', async () => {
+    const { a, b } = await pair();
+    const start = (await a.repository.load()).favorites[0]!;
+    // Löschen ohne Papierkorb auf A (wie ein Leeren direkt nach dem Verschieben).
+    await a.repository.mutate((lib) => {
+      trashFavorites(lib, [start.id], 400);
+      purgeTrash(lib, 'all');
+    });
+    await a.service.run();
+    await b.service.run();
+    const libB = await b.repository.load();
+    expect(libB.favorites).toHaveLength(0);
+    expect(libB.trash[0]).toMatchObject({ id: start.id, kind: 'favorite', removedBySync: true });
+  });
+});
+
+describe('Zählung der Rückfrage', () => {
+  it('eine entfernte Gruppe zählt mit allen ihren Favoriten', async () => {
+    const { reviewOf, reviewSize } = await import('../src/sync/review');
+    const { addGroup, trashGroup } = await import('../src/domain/library');
+    const { normalizeLibrary } = await import('../src/data/normalize');
+    const before = normalizeLibrary({}, 'Favoriten', 1);
+    const group = addGroup(before, { name: 'Viele', icon: '📁', color: '#888' }, 1);
+    for (let i = 0; i < 12; i++) addFavorite(before, { url: `https://g${i}.de/`, groupId: group.id }, 2);
+    const after = structuredClone(before);
+    trashGroup(after, group.id, 3);
+    const summary = reviewOf(before, after);
+    expect(summary.removed).toHaveLength(13);
+    expect(reviewSize(summary)).toBe(13);
+    expect(reviewSize(reviewOf(after, after))).toBe(0);
   });
 });

@@ -137,9 +137,10 @@ function normalizeTrashEntry(raw: unknown, now: number): TrashEntry | null {
   // Die Kennung des Eintrags ist immer die des Datensatzes (ältere Fassungen hatten eigene).
   const e = obj(raw);
   const deletedAt = timestamp(e.deletedAt, now);
+  const local = e.removedBySync === true ? ({ removedBySync: true } as const) : {};
   if (e.kind === 'favorite') {
     const favorite = normalizeFavorite(e.favorite, now);
-    return favorite ? { id: favorite.id, kind: 'favorite', deletedAt, favorite } : null;
+    return favorite ? { id: favorite.id, kind: 'favorite', deletedAt, favorite, ...local } : null;
   }
   if (e.kind === 'group') {
     const group = normalizeGroup(e.group, now);
@@ -148,7 +149,7 @@ function normalizeTrashEntry(raw: unknown, now: number): TrashEntry | null {
       ? e.favorites.map((f) => normalizeFavorite(f, now)).filter((f): f is Favorite => f !== null)
       : [];
     appendUnordered(favorites);
-    return { id: group.id, kind: 'group', deletedAt, group: { ...group, isDefault: false }, favorites };
+    return { id: group.id, kind: 'group', deletedAt, group: { ...group, isDefault: false }, favorites, ...local };
   }
   return null;
 }

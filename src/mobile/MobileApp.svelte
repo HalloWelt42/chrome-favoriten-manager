@@ -15,6 +15,7 @@
   import BottomBar from './BottomBar.svelte';
   import { drag } from './drag.svelte';
   import EditPage from './EditPage.svelte';
+  import ReviewPage from './ReviewPage.svelte';
   import FavoriteSheet from './FavoriteSheet.svelte';
   import GroupsSheet from './GroupsSheet.svelte';
   import Header from './Header.svelte';
@@ -90,7 +91,10 @@
       <EditPage favoriteId={page.favoriteId} groupId={page.groupId} index={page.index} focusIcons={page.focusIcons} />
     {/if}
   {/key}
-  <DialogHost exclude={['favorite']} />
+  {#if app.dialog?.kind === 'syncReview'}
+    <ReviewPage />
+  {/if}
+  <DialogHost exclude={['favorite', 'syncReview']} />
 {:else if failed}
   <div class="failed">
     <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>

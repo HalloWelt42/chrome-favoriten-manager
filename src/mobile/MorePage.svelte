@@ -11,7 +11,7 @@
   import LabelsSection from '../newtab/settings/LabelsSection.svelte';
   import SyncSection from '../newtab/settings/SyncSection.svelte';
   import TilesSection from '../newtab/settings/TilesSection.svelte';
-  import { hostOf, syncView } from '../newtab/syncState.svelte';
+  import { hostOf, relativeTime, syncView } from '../newtab/syncState.svelte';
   import { app } from '../newtab/state.svelte';
   import Row from './Row.svelte';
   import { mobile, type Page } from './ui.svelte';
@@ -83,12 +83,15 @@
         <span class="lamp" aria-hidden="true"></span>
         <span class="text">
           <b>{syncView.connection ? hostOf(syncView.connection.url) : t('sectionSync')}</b>
-          <small>{t('syncE2eTitle')} · {syncView.shortLabel} · {t('favoritesCount', formatNumber(total))}</small>
+          <small>{t('syncE2eTitle')} · {syncView.lamp === 'waiting' ? relativeTime(syncView.status.lastSuccess, syncView.now) : syncView.shortLabel} · {t('favoritesCount', formatNumber(total))}</small>
         </span>
         <button type="button" class="now" data-action="sync-now" disabled={running} title={t('syncNowTitle')} onclick={syncNow}>
           <i class="fa-solid fa-rotate" class:fa-spin={running} aria-hidden="true"></i>{t('syncNow')}
         </button>
       </div>
+      {#if syncView.review}
+        <Row icon="fa-solid fa-inbox" label={t('reviewOpen', formatNumber(syncView.waiting))} notice chevron onclick={() => (app.dialog = { kind: 'syncReview' })} />
+      {/if}
       <Row icon="fa-solid fa-mobile-screen" label={t('mobileDevices')} chevron onclick={() => (mobile.page = 'sync')} />
       <Row icon="fa-solid fa-key" label={t('syncChangeKey')} chevron onclick={() => (mobile.page = 'sync')} />
       <Row icon="fa-solid fa-link-slash" label={t('mobileDisconnect')} onclick={confirmDisconnect} />
@@ -158,7 +161,9 @@
     background: var(--text-faint);
   }
 
-  .sync.ok .lamp {
+  /* Ein wartender Schub ändert nichts an der Verbindung: sie steht. */
+  .sync.ok .lamp,
+  .sync.waiting .lamp {
     background: var(--success);
   }
 
