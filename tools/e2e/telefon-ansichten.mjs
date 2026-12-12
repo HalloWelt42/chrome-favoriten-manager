@@ -1,7 +1,9 @@
 /**
  * Jede Telefonansicht so, wie sie als App vom Home-Bildschirm auf dem iPhone steht (HELF-479/482):
- * Bildschirm 390 x 844, Statusleiste oben 47 pt, Home-Leiste unten 34 pt. WebKit kennt diese Ränder
- * nicht; die Prüfung setzt sie deshalb in das ausgelieferte CSS ein (env(safe-area-inset-*)).
+ * Bildschirm 390 x 844 mit der Statusleiste "default": die App beginnt unter der 47 pt hohen Statusleiste (der Schirm
+ * der App ist 390 x 797), die Home-Leiste unten (34 pt) liegt über der App. WebKit kennt diese Ränder nicht; die Prüfung
+ * setzt sie deshalb in das ausgelieferte CSS ein (env(safe-area-inset-*)). Der sichere Rand oben bleibt dort trotzdem
+ * gemeldet (so verhält sich das iPhone), die App darf ihn nicht noch einmal aufschlagen (Nutzer 12.12.2026).
  *
  * Gemessen je Ansicht:
  * - kein Bedienelement liegt unter der Statusleiste (dort fängt iOS jede Berührung ab),
@@ -22,9 +24,11 @@ const WEB = process.env.FAVGRID_WEB ?? 'http://127.0.0.1:41030';
 const SHOTS = join(TEST_DIR, 'bilder', 'ansichten');
 mkdirSync(SHOTS, { recursive: true });
 const INSET = { top: 47, bottom: 34, left: 0, right: 0 };
+/** Statusleiste "default": die App liegt unter ihr, nichts von der App darunter. */
+const STATUSLEISTE = 47;
 
 const browser = await webkit.launch({ executablePath: process.env.FAVGRID_WEBKIT || undefined });
-const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 } });
+const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 - STATUSLEISTE } });
 // Home-Bildschirm-App: die sicheren Ränder des iPhones in jedes ausgelieferte CSS einsetzen.
 await context.route('**/*.css', async (route) => {
   const response = await route.fetch();
@@ -64,7 +68,7 @@ async function inspect(name) {
     }
     if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`Seite breiter als der Bildschirm (${document.documentElement.scrollWidth})`);
     return out;
-  }, INSET.top);
+  }, 0);
   console.log(`${found.length ? '✗' : '✓'} ${name}${found.length ? `\n    ${found.join('\n    ')}` : ''}`);
   problems.push(...found.map((f) => `${name}: ${f}`));
 }
