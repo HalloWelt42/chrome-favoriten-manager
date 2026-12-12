@@ -7,6 +7,7 @@ import { LibraryRepository } from '../src/data/repository';
 import { selectExpired, type SnapshotInfo } from '../src/data/snapshots';
 import { addFavorite, applyAutoIcon, moveFavoriteWithinGroup, restoreFromTrash, trashFavorites } from '../src/domain/library';
 import { pageOfIndex, paginate } from '../src/domain/views';
+import { byOrder } from '../src/domain/order';
 import type { Library } from '../src/domain/types';
 
 function library(urls: string[]): Library {
@@ -16,7 +17,7 @@ function library(urls: string[]): Library {
 }
 
 const order = (lib: Library): string[] =>
-  [...lib.favorites].sort((a, b) => a.position - b.position).map((f) => f.url);
+  [...lib.favorites].sort(byOrder).map((f) => f.url);
 
 describe('Icons', () => {
   it('erfolglose Suche lässt ein vorhandenes Icon stehen', () => {
@@ -47,7 +48,7 @@ describe('Icons', () => {
 describe('Reihenfolge', () => {
   it('gemeinsam gelöschte Favoriten kommen in alter Reihenfolge zurück', () => {
     const lib = library(['https://a/', 'https://b/', 'https://c/', 'https://d/']);
-    const [a, , c] = [...lib.favorites].sort((x, y) => x.position - y.position);
+    const [a, , c] = [...lib.favorites].sort(byOrder);
     const entries = trashFavorites(lib, [c!.id, a!.id], 2);
     expect(order(lib)).toEqual(['https://b/', 'https://d/']);
     restoreFromTrash(lib, entries.map((e) => e.id), 3);

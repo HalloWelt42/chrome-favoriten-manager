@@ -7,8 +7,12 @@
  *   gleichzeitig schreiben.
  * - Vor riskanten Vorgängen und regelmäßig entsteht ein Sicherungsstand.
  * - Beim ersten Start werden Altdaten übernommen; vorher wird ihr Rohzustand gesichert.
+ * - Jede Änderung wird für den Sync gestempelt (sync/state.ts); Bibliothek und Sync-Zustand
+ *   werden in einem Zug geschrieben, damit sie nie auseinanderlaufen.
  */
-import type { Library } from '../domain/types';
+import { newId } from '../domain/ids';
+import { SCHEMA_VERSION, type Library } from '../domain/types';
+import { normalizeSyncState, trackChanges, type SyncState } from '../sync/state';
 import type { AssetStore } from './assets';
 import type { KeyValueStore } from './keyValue';
 import { convertLegacy, hasLegacyData, LEGACY_KEYS, type LegacyData } from './legacy';
@@ -23,6 +27,7 @@ import {
 } from './snapshots';
 
 export const LIBRARY_KEY = 'library';
+export const SYNC_KEY = 'sync';
 const LOCK_NAME = 'favgrid-library';
 
 export interface SnapshotService {
@@ -115,12 +120,14 @@ export class LibraryRepository {
    */
   async mutate<T>(fn: (draft: Library) => T, options: MutateOptions = {}): Promise<{ result: T; library: Library }> {
     return this.lock(async () => {
+      await this.snapshotBeforeUpgrade();
       const current = await this.loadLocked();
+      const sync = await this.loadSyncState();
       await this.snapshotIfDue(current, options);
       const draft = structuredClone(current);
       const result = fn(draft);
       const library = this.normalize({ ...draft, updatedAt: this.now() });
-      await this.options.kv.set({ [LIBRARY_KEY]: library });
+      await this.options.kv.set({ [LIBRARY_KEY]: library, [SYNC_KEY]: trackChanges(sync, current, library, this.now()) });
       return { result, library };
     });
   }
@@ -135,6 +142,22 @@ export class LibraryRepository {
       { snapshot: reason }
     );
     return library;
+  }
+
+  /**
+   * Schreibt die erste Änderung eine Bibliothek aus einem älteren Schema, wird vorher ihr
+   * Rohzustand gesichert. So bleibt der Weg zurück offen, falls die Übernahme etwas übersieht.
+   */
+  private async snapshotBeforeUpgrade(): Promise<void> {
+    const raw = (await this.options.kv.get([LIBRARY_KEY]))[LIBRARY_KEY];
+    if (!isObj(raw) || raw.schemaVersion === SCHEMA_VERSION) return;
+    await this.options.snapshots.create('migration', { kind: 'library', library: raw as unknown as Library });
+  }
+
+  /** Sync-Zustand dieses Geräts; beim ersten Mal entsteht er mit neuer Gerätekennung. */
+  private async loadSyncState(): Promise<SyncState> {
+    const stored = await this.options.kv.get([SYNC_KEY]);
+    return normalizeSyncState(stored[SYNC_KEY], newId);
   }
 
   /** Führt fn unter derselben Sperre aus wie alle Änderungen (z. B. das Aufräumen). */

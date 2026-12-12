@@ -1,9 +1,13 @@
 /**
  * Prüft und repariert eine gespeicherte Bibliothek. Kaputte oder fehlende Felder bekommen
- * Vorgaben, verwaiste Favoriten landen in der Standardgruppe, Positionen werden lückenlos.
- * Es wird nie etwas verworfen, das sich noch retten lässt.
+ * Vorgaben, verwaiste Favoriten landen in der Standardgruppe, Einträge ohne gültigen
+ * Reihenfolge-Schlüssel kommen ans Ende. Es wird nie etwas verworfen, das sich noch retten lässt.
+ *
+ * Übernahme aus Schema 4: Die lückenlosen Positionen 0, 1, 2 ... werden zu den Schlüsseln einer
+ * frischen Liste ("a0", "a1", ...); so bleibt die Reihenfolge, auch für Einträge im Papierkorb.
  */
 import { newId } from '../domain/ids';
+import { byOrder, isOrderKey, keyAfter, sequenceKeys, type OrderKey } from '../domain/order';
 import {
   BACKGROUND_TYPES,
   CLICK_BEHAVIORS,
@@ -54,6 +58,20 @@ export function color(v: unknown, fallback: string): string {
   return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : fallback;
 }
 
+/** Positionen aus Schema 4 darüber gelten als "ans Ende". */
+const MAX_LEGACY_POSITION = 100_000;
+let legacyKeys: OrderKey[] = [];
+
+/** Schlüssel für einen Eintrag: der gespeicherte, sonst aus der alten Position, sonst leer (ans Ende). */
+function orderOf(raw: Record<string, unknown>): OrderKey {
+  if (isOrderKey(raw.order)) return raw.order;
+  const position = raw.position;
+  if (typeof position !== 'number' || !Number.isFinite(position) || position < 0 || position > MAX_LEGACY_POSITION) return '';
+  const index = Math.trunc(position);
+  if (legacyKeys.length <= index) legacyKeys = sequenceKeys(Math.max(index + 1, legacyKeys.length * 2, 64));
+  return legacyKeys[index]!;
+}
+
 const ICON_ORIGINS: readonly IconOrigin[] = ['page', 'manifest', 'well-known', 'browser', 'service', 'upload', 'edited', 'legacy'];
 const FAVORITE_SOURCES: readonly FavoriteSource[] = ['manual', 'browser', 'import'];
 const isRef = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
@@ -88,7 +106,7 @@ export function normalizeFavorite(raw: unknown, now: number): Favorite | null {
     description: str(f.description),
     tags: Array.isArray(f.tags) ? f.tags.filter((t): t is string => typeof t === 'string' && t.trim() !== '') : [],
     groupId: str(f.groupId),
-    position: num(f.position, Number.MAX_SAFE_INTEGER),
+    order: orderOf(f),
     icon: normalizeIcon(f.icon),
     source: oneOf(f.source, FAVORITE_SOURCES, 'manual'),
     createdAt,
@@ -108,7 +126,7 @@ export function normalizeGroup(raw: unknown, now: number): Group | null {
     name: str(g.name).trim() || '?',
     icon: str(g.icon) || '⭐',
     color: color(g.color, '#7f5af0'),
-    position: num(g.position, Number.MAX_SAFE_INTEGER),
+    order: orderOf(g),
     isDefault: g.isDefault === true,
     createdAt: timestamp(g.createdAt, now),
     updatedAt: timestamp(g.updatedAt, now)
@@ -116,12 +134,12 @@ export function normalizeGroup(raw: unknown, now: number): Group | null {
 }
 
 function normalizeTrashEntry(raw: unknown, now: number): TrashEntry | null {
+  // Die Kennung des Eintrags ist immer die des Datensatzes (ältere Fassungen hatten eigene).
   const e = obj(raw);
-  const id = str(e.id) || newId();
   const deletedAt = timestamp(e.deletedAt, now);
   if (e.kind === 'favorite') {
     const favorite = normalizeFavorite(e.favorite, now);
-    return favorite ? { id, kind: 'favorite', deletedAt, favorite } : null;
+    return favorite ? { id: favorite.id, kind: 'favorite', deletedAt, favorite } : null;
   }
   if (e.kind === 'group') {
     const group = normalizeGroup(e.group, now);
@@ -129,7 +147,8 @@ function normalizeTrashEntry(raw: unknown, now: number): TrashEntry | null {
     const favorites = Array.isArray(e.favorites)
       ? e.favorites.map((f) => normalizeFavorite(f, now)).filter((f): f is Favorite => f !== null)
       : [];
-    return { id, kind: 'group', deletedAt, group: { ...group, isDefault: false }, favorites };
+    appendUnordered(favorites);
+    return { id: group.id, kind: 'group', deletedAt, group: { ...group, isDefault: false }, favorites };
   }
   return null;
 }
@@ -226,7 +245,17 @@ export function normalizeSettings(raw: unknown): Settings {
 }
 
 export function createDefaultGroup(name: string, now: number): Group {
-  return { id: 'default', name, icon: '⭐', color: '#7f5af0', position: 0, isDefault: true, createdAt: now, updatedAt: now };
+  return { id: 'default', name, icon: '⭐', color: '#7f5af0', order: sequenceKeys(1)[0]!, isDefault: true, createdAt: now, updatedAt: now };
+}
+
+/** Gibt Einträgen ohne Schlüssel (in ihrer Reihenfolge) Schlüssel hinter allen anderen. */
+function appendUnordered(items: { id: string; order: OrderKey }[]): void {
+  const keyed = items.filter((item) => item.order !== '');
+  for (const item of items) {
+    if (item.order !== '') continue;
+    item.order = keyAfter(keyed);
+    keyed.push(item);
+  }
 }
 
 /** Repariert die Bibliothek; defaultGroupName wird nur gebraucht, wenn gar keine Gruppe existiert. */
@@ -243,7 +272,7 @@ export function normalizeLibrary(raw: unknown, defaultGroupName: string, now = D
   if (groups.length === 0) groups.push(createDefaultGroup(defaultGroupName, now));
   // Genau eine Standardgruppe.
   const defaults = groups.filter((g) => g.isDefault);
-  const theDefault = defaults[0] ?? [...groups].sort((a, b) => a.position - b.position)[0]!;
+  const theDefault = defaults[0] ?? [...groups].sort(byOrder)[0]!;
   for (const g of groups) g.isDefault = g === theDefault;
 
   const seenFavoriteIds = new Set<string>();
@@ -257,19 +286,23 @@ export function normalizeLibrary(raw: unknown, defaultGroupName: string, now = D
     favorites.push(fav);
   }
 
-  const trash = (Array.isArray(r.trash) ? r.trash : [])
-    .map((e) => normalizeTrashEntry(e, now))
-    .filter((e): e is TrashEntry => e !== null);
+  const seenTrashIds = new Set<string>();
+  const trash: TrashEntry[] = [];
+  for (const raw of Array.isArray(r.trash) ? r.trash : []) {
+    const entry = normalizeTrashEntry(raw, now);
+    if (!entry || seenTrashIds.has(entry.id)) continue;
+    seenTrashIds.add(entry.id);
+    trash.push(entry);
+  }
 
-  // Positionen lückenlos, stabile Reihenfolge bei Gleichstand.
-  groups.sort((a, b) => a.position - b.position).forEach((g, i) => (g.position = i));
+  appendUnordered(groups);
   const perGroup = new Map<string, Favorite[]>();
   for (const f of favorites) {
     const list = perGroup.get(f.groupId);
     if (list) list.push(f);
     else perGroup.set(f.groupId, [f]);
   }
-  for (const list of perGroup.values()) list.sort((a, b) => a.position - b.position).forEach((f, i) => (f.position = i));
+  for (const list of perGroup.values()) appendUnordered(list);
 
   return {
     schemaVersion: SCHEMA_VERSION,

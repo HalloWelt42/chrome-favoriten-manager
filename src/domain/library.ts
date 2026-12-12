@@ -7,9 +7,14 @@
  * purgeTrash.
  *
  * Archivierte Favoriten bleiben in ihrer Gruppe, stehen dort aber immer hinter den
- * aktiven. Positionen, die von außen kommen (Ziehen, Einfügen), zählen nur die aktiven.
+ * aktiven. Stellen, die von außen kommen (Ziehen, Einfügen), zählen nur die aktiven.
+ *
+ * Die Reihenfolge steckt in Bruchindex-Schlüsseln (siehe order.ts): Verschieben ändert nur
+ * den bewegten Eintrag. Papierkorb-Einträge tragen die Kennung ihres Favoriten bzw. ihrer
+ * Gruppe, damit ein Datensatz überall dieselbe Kennung hat.
  */
 import { newId } from './ids';
+import { byOrder, keyAfter, placeAt } from './order';
 import type { Favorite, FavoriteSource, Group, IconChoice, Library, TrashEntry } from './types';
 import { rewriteOrigin } from './urls';
 
@@ -19,10 +24,8 @@ export class DomainError extends Error {
   }
 }
 
-const byPosition = <T extends { position: number }>(a: T, b: T): number => a.position - b.position;
-
 export function sortedGroups(lib: Library): Group[] {
-  return [...lib.groups].sort(byPosition);
+  return [...lib.groups].sort(byOrder);
 }
 
 export function defaultGroup(lib: Library): Group {
@@ -35,14 +38,14 @@ export const isArchived = (f: Favorite): boolean => f.archivedAt !== null;
 
 /** Aktive Favoriten einer Gruppe in ihrer Reihenfolge (was das Raster zeigt). */
 export function favoritesOfGroup(lib: Library, groupId: string): Favorite[] {
-  return lib.favorites.filter((f) => f.groupId === groupId && !isArchived(f)).sort(byPosition);
+  return lib.favorites.filter((f) => f.groupId === groupId && !isArchived(f)).sort(byOrder);
 }
 
 /** Alle Favoriten einer Gruppe: erst die aktiven, dann die archivierten. */
 export function groupMembers(lib: Library, groupId: string): Favorite[] {
   return lib.favorites
     .filter((f) => f.groupId === groupId)
-    .sort((a, b) => Number(isArchived(a)) - Number(isArchived(b)) || a.position - b.position);
+    .sort((a, b) => Number(isArchived(a)) - Number(isArchived(b)) || byOrder(a, b));
 }
 
 /** Anzahl aktiver Favoriten je Gruppe. */
@@ -64,43 +67,23 @@ function findGroup(lib: Library, id: string): Group {
   return group;
 }
 
-/** Setzt die Positionen einer Gruppe lückenlos ab 0, in gegebener Reihenfolge. */
-function applyOrder(items: { position: number }[]): void {
-  items.forEach((item, index) => {
-    item.position = index;
-  });
-}
-
-function renumberGroup(lib: Library, groupId: string): void {
-  applyOrder(groupMembers(lib, groupId));
-}
-
-function renumberGroups(lib: Library): void {
-  applyOrder(sortedGroups(lib));
-}
-
 function clampIndex(index: number | undefined, length: number): number {
   if (index === undefined || !Number.isFinite(index)) return length;
   return Math.max(0, Math.min(length, Math.trunc(index)));
 }
 
 /**
- * Fügt Favoriten in eine Gruppe ein und nummeriert sie neu. Der Index zählt unter den aktiven
- * Favoriten; archivierte (auch mitgebrachte) stehen danach am Ende.
+ * Fügt Favoriten in eine Gruppe ein. Der Index zählt unter den aktiven Favoriten; nur die
+ * eingefügten bekommen neue Schlüssel. Archivierte (auch mitgebrachte) kommen ans Ende.
  */
 function insertIntoGroup(lib: Library, favs: Favorite[], groupId: string, index?: number): void {
   const moving = new Set(favs.map((f) => f.id));
   for (const f of favs) f.groupId = groupId;
-  const rest = groupMembers(lib, groupId).filter((f) => !moving.has(f.id));
+  const rest = lib.favorites.filter((f) => f.groupId === groupId && !moving.has(f.id)).sort(byOrder);
   const active = rest.filter((f) => !isArchived(f));
-  const at = clampIndex(index, active.length);
-  applyOrder([
-    ...active.slice(0, at),
-    ...favs.filter((f) => !isArchived(f)),
-    ...active.slice(at),
-    ...rest.filter(isArchived),
-    ...favs.filter(isArchived)
-  ]);
+  placeAt(active, favs.filter((f) => !isArchived(f)), clampIndex(index, active.length));
+  const archived = favs.filter(isArchived);
+  if (archived.length > 0) placeAt(rest, archived, rest.length);
 }
 
 // ---------------------------------------------------------------------------
@@ -128,7 +111,7 @@ export function addFavorite(lib: Library, input: FavoriteInput, now: number, ind
     description: input.description?.trim() ?? '',
     tags: input.tags ?? [],
     groupId,
-    position: 0,
+    order: '',
     icon: input.icon ?? { mode: 'auto', ref: null, origin: null, checkedAt: null },
     source: input.source ?? 'manual',
     createdAt: now,
@@ -157,9 +140,7 @@ export function updateFavorite(lib: Library, id: string, patch: FavoritePatch, n
   Object.assign(fav, fields);
   if (groupId && groupId !== fav.groupId) {
     findGroup(lib, groupId);
-    const oldGroup = fav.groupId;
     insertIntoGroup(lib, [fav], groupId);
-    renumberGroup(lib, oldGroup);
   }
   fav.updatedAt = now;
   return fav;
@@ -169,11 +150,9 @@ export function updateFavorite(lib: Library, id: string, patch: FavoritePatch, n
 export function moveFavorites(lib: Library, ids: string[], groupId: string, now: number, index?: number): void {
   findGroup(lib, groupId);
   const favs = ids.map((id) => findFavorite(lib, id));
-  const sourceGroups = new Set(favs.map((f) => f.groupId));
-  favs.sort((a, b) => a.groupId.localeCompare(b.groupId) || a.position - b.position);
+  favs.sort((a, b) => (a.groupId < b.groupId ? -1 : a.groupId > b.groupId ? 1 : byOrder(a, b)));
   insertIntoGroup(lib, favs, groupId, index);
   for (const f of favs) f.updatedAt = now;
-  for (const g of sourceGroups) if (g !== groupId) renumberGroup(lib, g);
 }
 
 export function duplicateFavorite(lib: Library, id: string, copySuffix: string, now: number): Favorite {
@@ -188,31 +167,29 @@ export function duplicateFavorite(lib: Library, id: string, copySuffix: string, 
     lastVisited: null,
     archivedAt: null
   };
+  const at = favoritesOfGroup(lib, original.groupId).findIndex((f) => f.id === original.id);
   lib.favorites.push(copy);
-  insertIntoGroup(lib, [copy], original.groupId, original.position + 1);
+  insertIntoGroup(lib, [copy], original.groupId, at === -1 ? undefined : at + 1);
   return copy;
 }
 
 /** Nimmt Favoriten aus dem Raster; sie bleiben in ihrer Gruppe und in der Suche. */
 export function archiveFavorites(lib: Library, ids: string[], now: number): number {
   const idSet = new Set(ids);
-  const groups = new Set<string>();
   let count = 0;
   for (const f of lib.favorites) {
     if (!idSet.has(f.id) || isArchived(f)) continue;
     f.archivedAt = now;
     f.updatedAt = now;
-    groups.add(f.groupId);
     count += 1;
   }
-  for (const g of groups) renumberGroup(lib, g);
   return count;
 }
 
 /** Holt archivierte Favoriten zurück ins Raster, ans Ende ihrer Gruppe. */
 export function unarchiveFavorites(lib: Library, ids: string[], now: number): number {
   const idSet = new Set(ids);
-  const favs = lib.favorites.filter((f) => idSet.has(f.id) && isArchived(f)).sort(byPosition);
+  const favs = lib.favorites.filter((f) => idSet.has(f.id) && isArchived(f)).sort(byOrder);
   const byGroup = new Map<string, Favorite[]>();
   for (const f of favs) {
     f.archivedAt = null;
@@ -299,18 +276,17 @@ export function applyAutoIcon(lib: Library, id: string, searchedUrl: string, ico
 /** Legt Favoriten in den Papierkorb. Liefert die Einträge (für Rückgängig). */
 export function trashFavorites(lib: Library, ids: string[], now: number): TrashEntry[] {
   const idSet = new Set(ids);
-  // Nach Position, damit gemeinsames Wiederherstellen die Reihenfolge erhält.
-  const favs = lib.favorites.filter((f) => idSet.has(f.id)).sort((a, b) => a.position - b.position);
-  const groups = new Set(favs.map((f) => f.groupId));
+  // In ihrer Reihenfolge, damit gemeinsames Wiederherstellen sie erhält.
+  const favs = lib.favorites.filter((f) => idSet.has(f.id)).sort(byOrder);
   lib.favorites = lib.favorites.filter((f) => !idSet.has(f.id));
   const entries: TrashEntry[] = favs.map((favorite) => ({
-    id: newId(),
+    id: favorite.id,
     kind: 'favorite',
     deletedAt: now,
     favorite
   }));
+  dropTrashEntries(lib, entries.map((e) => e.id));
   lib.trash.unshift(...entries);
-  for (const g of groups) renumberGroup(lib, g);
   return entries;
 }
 
@@ -321,10 +297,16 @@ export function trashGroup(lib: Library, groupId: string, now: number): TrashEnt
   const favorites = groupMembers(lib, groupId);
   lib.favorites = lib.favorites.filter((f) => f.groupId !== groupId);
   lib.groups = lib.groups.filter((g) => g.id !== groupId);
-  renumberGroups(lib);
-  const entry: TrashEntry = { id: newId(), kind: 'group', deletedAt: now, group, favorites };
+  const entry: TrashEntry = { id: group.id, kind: 'group', deletedAt: now, group, favorites };
+  dropTrashEntries(lib, [entry.id]);
   lib.trash.unshift(entry);
   return entry;
+}
+
+/** Ein Datensatz hat höchstens einen Papierkorb-Eintrag; ein älterer weicht dem neuen. */
+function dropTrashEntries(lib: Library, ids: string[]): void {
+  const idSet = new Set(ids);
+  lib.trash = lib.trash.filter((e) => !idSet.has(e.id));
 }
 
 /**
@@ -338,38 +320,34 @@ export function restoreFromTrash(lib: Library, entryIds: string[], now: number):
   lib.trash = lib.trash.filter((e) => !wanted.has(e.id));
   let restored = 0;
   // Gruppen zuerst, damit Favoriten aus gleichzeitig wiederhergestellten Gruppen ihr Ziel finden.
-  const rank = (e: TrashEntry): number => (e.kind === 'group' ? -1 : e.favorite.position);
-  const ordered = [...entries].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'group' ? -1 : 1) || a.deletedAt - b.deletedAt || rank(a) - rank(b));
+  // Ihr alter Schlüssel bringt sie an die alte Stelle zurück.
+  const kindRank = (e: TrashEntry): number => (e.kind === 'group' ? 0 : 1);
+  const ordered = [...entries].sort((a, b) => kindRank(a) - kindRank(b) || a.deletedAt - b.deletedAt);
   for (const entry of ordered) {
     if (entry.kind === 'group') {
       const group = { ...entry.group, updatedAt: now };
       if (lib.groups.some((g) => g.id === group.id)) group.id = newId();
-      const groupsInOrder = sortedGroups(lib);
       lib.groups.push(group);
-      applyOrder([
-        ...groupsInOrder.slice(0, clampIndex(entry.group.position, groupsInOrder.length)),
-        group,
-        ...groupsInOrder.slice(clampIndex(entry.group.position, groupsInOrder.length))
-      ]);
       for (const fav of entry.favorites) {
-        restoreFavorite(lib, { ...fav, groupId: group.id }, fav.position, now);
+        restoreFavorite(lib, { ...fav, groupId: group.id }, true, now);
         restored += 1;
       }
     } else {
       const fav = entry.favorite;
       const groupExists = lib.groups.some((g) => g.id === fav.groupId);
-      restoreFavorite(lib, groupExists ? fav : { ...fav, groupId: defaultGroup(lib).id }, groupExists ? fav.position : undefined, now);
+      restoreFavorite(lib, groupExists ? fav : { ...fav, groupId: defaultGroup(lib).id }, groupExists, now);
       restored += 1;
     }
   }
   return restored;
 }
 
-function restoreFavorite(lib: Library, fav: Favorite, index: number | undefined, now: number): void {
+/** keepPlace: alter Schlüssel bleibt; sonst ans Ende der aktiven Favoriten der Gruppe. */
+function restoreFavorite(lib: Library, fav: Favorite, keepPlace: boolean, now: number): void {
   const restored: Favorite = { ...fav, updatedAt: now };
   if (lib.favorites.some((f) => f.id === restored.id)) restored.id = newId();
   lib.favorites.push(restored);
-  insertIntoGroup(lib, [restored], restored.groupId, index);
+  if (!keepPlace || restored.order === '') insertIntoGroup(lib, [restored], restored.groupId);
 }
 
 /** Entfernt Einträge endgültig aus dem Papierkorb. */
@@ -403,13 +381,12 @@ export function addGroup(lib: Library, input: GroupInput, now: number): Group {
     name: input.name.trim(),
     icon: input.icon,
     color: input.color,
-    position: lib.groups.length,
+    order: keyAfter(lib.groups),
     isDefault: false,
     createdAt: now,
     updatedAt: now
   };
   lib.groups.push(group);
-  renumberGroups(lib);
   return group;
 }
 
@@ -424,13 +401,9 @@ export function updateGroup(lib: Library, id: string, input: Partial<GroupInput>
 
 /** Verschiebt eine Gruppe an eine neue Stelle in der Reihenfolge. */
 export function moveGroup(lib: Library, id: string, targetIndex: number): void {
-  const groups = sortedGroups(lib);
-  const from = groups.findIndex((g) => g.id === id);
-  if (from === -1) throw new DomainError('not-found');
-  const [group] = groups.splice(from, 1);
-  if (!group) return;
-  groups.splice(clampIndex(targetIndex, groups.length), 0, group);
-  applyOrder(groups);
+  const group = findGroup(lib, id);
+  const others = sortedGroups(lib).filter((g) => g.id !== id);
+  placeAt(others, [group], clampIndex(targetIndex, others.length));
 }
 
 /** Verschiebt einen Favoriten innerhalb seiner Gruppe an eine neue Stelle. */

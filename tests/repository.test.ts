@@ -1,12 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { byOrder } from '../src/domain/order';
 import { describe, expect, it } from 'vitest';
 import { IndexedDbAssetStore } from '../src/data/assets';
 import { memoryStore } from '../src/data/keyValue';
 import { isLegacyPlaceholder } from '../src/data/legacy';
-import { LIBRARY_KEY, LibraryRepository, type SnapshotService } from '../src/data/repository';
+import { LIBRARY_KEY, LibraryRepository, SYNC_KEY, type SnapshotService } from '../src/data/repository';
 import { createSnapshot, listSnapshots, readSnapshot, selectExpired, type SnapshotInfo } from '../src/data/snapshots';
 import { addFavorite, restoreFromTrash, trashFavorites, trashGroup } from '../src/domain/library';
 import type { Library } from '../src/domain/types';
+import type { SyncState } from '../src/sync/state';
 
 const REAL_DATA = '.test-daten/echt-3.1.1.json';
 
@@ -63,7 +65,7 @@ describe('Übernahme der echten Altdaten', () => {
       const oldOrder = legacy.favorites.filter((f: { groupId: string }) => f.groupId === g.id)
         .sort((a: { position: number }, b: { position: number }) => a.position - b.position)
         .map((f: { id: string }) => f.id);
-      const newOrder = lib.favorites.filter((f) => f.groupId === g.id).sort((a, b) => a.position - b.position).map((f) => f.id);
+      const newOrder = lib.favorites.filter((f) => f.groupId === g.id).sort(byOrder).map((f) => f.id);
       expect(newOrder).toEqual(oldOrder);
     }
     // Eigene Icons liegen im Bildspeicher und sind lesbar.
@@ -112,7 +114,8 @@ describe('Repository', () => {
     );
     const lib = await repository.load();
     expect(lib.favorites).toHaveLength(25);
-    expect(lib.favorites.map((f) => f.position).sort((a, b) => a - b)).toEqual(Array.from({ length: 25 }, (_, i) => i));
+    // Jeder Favorit hat einen eigenen Schlüssel, keiner ging beim gleichzeitigen Schreiben verloren.
+    expect(new Set(lib.favorites.map((f) => f.order)).size).toBe(25);
   });
 
   it('macht vor riskanten Vorgängen einen Sicherungsstand', async () => {
@@ -133,7 +136,7 @@ describe('Papierkorb', () => {
     const { library } = await repository.mutate((lib) => {
       for (let i = 0; i < 5; i++) addFavorite(lib, { url: `https://s${i}.de/` }, 1);
     });
-    const target = library.favorites.find((f) => f.position === 2)!;
+    const target = [...library.favorites].sort(byOrder)[2]!;
     const { result: entries } = await repository.mutate((lib) => trashFavorites(lib, [target.id], 2));
     let lib = await repository.load();
     expect(lib.favorites).toHaveLength(4);
@@ -141,14 +144,14 @@ describe('Papierkorb', () => {
     await repository.mutate((l) => restoreFromTrash(l, entries.map((e) => e.id), 3));
     lib = await repository.load();
     expect(lib.trash).toHaveLength(0);
-    expect(lib.favorites.find((f) => f.id === target.id)?.position).toBe(2);
+    expect([...lib.favorites].sort(byOrder).findIndex((f) => f.id === target.id)).toBe(2);
   });
 
   it('stellt eine gelöschte Gruppe mit allen Favoriten wieder her', async () => {
     const { repository } = repo();
     await repository.load();
     const { library } = await repository.mutate((lib) => {
-      lib.groups.push({ id: 'g2', name: 'Zwei', icon: '🏠', color: '#ff0000', position: 1, isDefault: false, createdAt: 1, updatedAt: 1 });
+      lib.groups.push({ id: 'g2', name: 'Zwei', icon: '🏠', color: '#ff0000', order: 'a1', isDefault: false, createdAt: 1, updatedAt: 1 });
       for (let i = 0; i < 3; i++) addFavorite(lib, { url: `https://g${i}.de/`, groupId: 'g2' }, 1);
     });
     expect(library.favorites).toHaveLength(3);
@@ -186,5 +189,35 @@ describe('Sicherungsstände', () => {
     expect(expired.has('a0')).toBe(false);
     expect(expired.has('a23')).toBe(false);
     expect(list.length - expired.size).toBeLessThan(40);
+  });
+});
+
+describe('Sync-Zustand', () => {
+  it('stempelt jede Änderung und schreibt ihn zusammen mit der Bibliothek', async () => {
+    const { repository, kv } = repo();
+    await repository.load();
+    const { result: fav } = await repository.mutate((lib) => addFavorite(lib, { url: 'https://s.de/' }, 1));
+    await repository.mutate((lib) => {
+      lib.favorites[0]!.alias = 'Neu';
+    });
+    const stored = (await kv.get([SYNC_KEY]))[SYNC_KEY] as SyncState;
+    expect(stored.node).toBeTruthy();
+    const stamps = stored.stamps[`favorite:${fav.id}`]!;
+    expect(stamps.alias! > stamps.url!).toBe(true);
+    // Die Gerätekennung bleibt über Änderungen hinweg dieselbe.
+    await repository.mutate((lib) => {
+      lib.favorites[0]!.alias = 'Noch neuer';
+    });
+    expect(((await kv.get([SYNC_KEY]))[SYNC_KEY] as SyncState).node).toBe(stored.node);
+  });
+});
+
+describe('Übernahme in ein neues Schema', () => {
+  it('sichert vor dem ersten Schreiben den Rohzustand, danach nicht mehr', async () => {
+    const old = { schemaVersion: 4, groups: [{ id: 'g', name: 'Eins', position: 0, isDefault: true }], favorites: [{ id: 'a', url: 'https://a.de/', groupId: 'g', position: 0 }], trash: [] };
+    const { repository, snapshots } = repo({ [LIBRARY_KEY]: old });
+    await repository.mutate(() => undefined);
+    await repository.mutate(() => undefined);
+    expect(snapshots.created.filter((r) => r === 'migration')).toHaveLength(1);
   });
 });

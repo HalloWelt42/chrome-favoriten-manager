@@ -2,6 +2,7 @@
  * Bibliothek: alle Favoriten als Liste mit Filtern, Textsuche und Sortierung. Ohne Seiteneffekte.
  * "Alle" zeigt auch archivierte; jeder andere Filter außer "Archiv" nur aktive.
  */
+import { byOrder } from './order';
 import { favoriteName } from './views';
 import type { Favorite, Group, Library } from './types';
 import { duplicateKey, isPrivateHost } from './urls';
@@ -79,6 +80,8 @@ function matchesText(fav: Favorite, terms: string[], facts: LibraryFacts): boole
 }
 
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+/** Favoriten ohne bekannte Gruppe sortieren nach allen Gruppen. */
+const NO_GROUP = { id: '\uffff', order: '\uffff' };
 
 function compare(a: Favorite, b: Favorite, key: LibrarySortKey, facts: LibraryFacts): number {
   switch (key) {
@@ -87,7 +90,7 @@ function compare(a: Favorite, b: Favorite, key: LibrarySortKey, facts: LibraryFa
     case 'url':
       return collator.compare(a.url.replace(/^[a-z]+:\/\/(www\.)?/i, ''), b.url.replace(/^[a-z]+:\/\/(www\.)?/i, ''));
     case 'group':
-      return (facts.groups.get(a.groupId)?.position ?? 0) - (facts.groups.get(b.groupId)?.position ?? 0) || a.position - b.position;
+      return byOrder(facts.groups.get(a.groupId) ?? NO_GROUP, facts.groups.get(b.groupId) ?? NO_GROUP) || byOrder(a, b);
     case 'visits':
       return a.visitCount - b.visitCount;
     case 'lastVisited':

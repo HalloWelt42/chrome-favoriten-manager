@@ -1,12 +1,12 @@
 /**
- * Datenmodell von FavGrid (Schema 4).
+ * Datenmodell von FavGrid (Schema 5).
  *
  * Die Bibliothek ist die einzige Wahrheit für Favoriten, Gruppen, Papierkorb und
  * Einstellungen. Bilder (Icons, Hintergründe) liegen nicht in der Bibliothek, sondern
  * inhaltsadressiert im Bildspeicher; die Bibliothek verweist nur über ihren Hash darauf.
  */
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /** Verweis auf ein Bild im Bildspeicher (SHA-256 des Inhalts, hex). */
 export type AssetRef = string;
@@ -40,7 +40,8 @@ export interface Favorite {
   description: string;
   tags: string[];
   groupId: string;
-  position: number;
+  /** Bruchindex-Schlüssel der Reihenfolge in der Gruppe (siehe order.ts). */
+  order: string;
   icon: IconChoice;
   source: FavoriteSource;
   createdAt: number;
@@ -57,12 +58,14 @@ export interface Group {
   /** Emoji als Gruppensymbol. */
   icon: string;
   color: string;
-  position: number;
+  /** Bruchindex-Schlüssel der Reihenfolge der Gruppen. */
+  order: string;
   isDefault: boolean;
   createdAt: number;
   updatedAt: number;
 }
 
+/** Papierkorb-Eintrag; seine Kennung ist die des Favoriten bzw. der Gruppe. */
 export type TrashEntry =
   | {
       id: string;

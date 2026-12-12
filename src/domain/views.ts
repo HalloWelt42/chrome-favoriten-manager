@@ -1,4 +1,5 @@
 /** Abfragen für die Anzeige: Sortierung, Suche, Seiten, Doppelte. Ohne Seiteneffekte. */
+import { byOrder } from './order';
 import { displayHost, duplicateKey } from './urls';
 import type { Favorite, Group, Library, SortMode } from './types';
 
@@ -22,7 +23,7 @@ export function sortFavorites(items: readonly Favorite[], mode: SortMode): Favor
     case 'visits-desc':
       return sorted.sort((a, b) => b.visitCount - a.visitCount || (b.lastVisited ?? 0) - (a.lastVisited ?? 0));
     case 'manual':
-      return sorted.sort((a, b) => a.position - b.position);
+      return sorted.sort(byOrder);
   }
 }
 
