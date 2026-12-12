@@ -91,7 +91,8 @@
     min-width: 240px;
     padding: 6px;
     border-radius: var(--radius-m);
-    background: var(--surface-solid);
+    background: var(--panel);
+    backdrop-filter: var(--glass-panel);
     border: 1px solid var(--line-strong);
     box-shadow: var(--shadow);
   }

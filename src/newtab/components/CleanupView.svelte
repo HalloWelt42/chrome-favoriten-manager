@@ -189,6 +189,7 @@
     padding: 18px;
     border-radius: var(--radius-m);
     background: var(--surface-raised);
+    backdrop-filter: var(--glass);
     color: var(--text-muted);
   }
 

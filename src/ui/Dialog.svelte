@@ -61,8 +61,8 @@
     align-items: center;
     justify-content: center;
     padding: 24px;
-    background: rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(4px);
+    /* Nur abdunkeln: ein Weichzeichner hier nähme dem Glas des Dialogs, was es zeigen soll. */
+    background: rgba(0, 0, 0, 0.4);
     animation: fade var(--t-med);
   }
 
@@ -71,7 +71,8 @@
     flex-direction: column;
     width: 100%;
     max-height: calc(100vh - 48px);
-    background: var(--surface-solid);
+    background: var(--panel);
+    backdrop-filter: var(--glass-panel);
     border: 1px solid var(--line);
     border-radius: var(--radius-l);
     box-shadow: var(--shadow);

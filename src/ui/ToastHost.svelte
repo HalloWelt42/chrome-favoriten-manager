@@ -54,7 +54,8 @@
     max-width: min(640px, 92vw);
     padding: 10px 10px 10px 16px;
     border-radius: var(--radius-m);
-    background: var(--surface-solid);
+    background: var(--panel);
+    backdrop-filter: var(--glass-panel);
     border: 1px solid var(--line-strong);
     box-shadow: var(--shadow);
     pointer-events: auto;

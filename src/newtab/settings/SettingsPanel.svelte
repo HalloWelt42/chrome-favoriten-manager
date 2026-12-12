@@ -66,7 +66,8 @@
     display: flex;
     flex-direction: column;
     width: min(480px, 45vw);
-    background: var(--surface-solid);
+    background: var(--panel);
+    backdrop-filter: var(--glass-panel);
     border: 1px solid var(--line);
     box-shadow: var(--shadow);
     animation: slide var(--t-med);
