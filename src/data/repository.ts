@@ -62,6 +62,8 @@ export interface RepositoryOptions {
   assets: AssetStore;
   snapshots: SnapshotService;
   defaultGroupName: () => string;
+  /** Füllt eine ganz neue Sammlung (erster Start ohne Altdaten), etwa mit Startfavoriten. */
+  seedNew?: (library: Library, now: number) => void;
   now?: () => number;
   lock?: LockRunner;
 }
@@ -118,7 +120,7 @@ export class LibraryRepository {
     return { library: await this.createLocked(), sync };
   }
 
-  /** Erster Start: Altdaten übernehmen (vorher roh sichern) oder leer beginnen. */
+  /** Erster Start: Altdaten übernehmen (vorher roh sichern) oder neu beginnen (seedNew, etwa Startfavoriten). */
   private async createLocked(): Promise<Library> {
     const legacy = (await this.options.kv.get(LEGACY_KEYS)) as LegacyData;
     let library: Library;
@@ -127,6 +129,7 @@ export class LibraryRepository {
       library = await convertLegacy(legacy, this.options.assets, this.options.defaultGroupName(), this.now());
     } else {
       library = this.normalize(undefined);
+      this.options.seedNew?.(library, this.now());
     }
     await this.options.kv.set({ [LIBRARY_KEY]: library });
     return library;

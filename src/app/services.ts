@@ -1,6 +1,7 @@
 /** Verdrahtung der Dienste für alle Teile der Oberfläche (Erweiterung mit Service Worker, Webseite). */
 import { assetStore } from '../data/assets';
 import { idbSnapshotService, LibraryRepository } from '../data/repository';
+import { addStarterFavorites } from '../domain/starter';
 import { t } from '../i18n';
 import { platform } from '../platform';
 import { SyncService } from '../sync/service';
@@ -9,7 +10,8 @@ export const repository = new LibraryRepository({
   kv: platform.kv,
   assets: assetStore,
   snapshots: idbSnapshotService,
-  defaultGroupName: () => t('defaultGroupName')
+  defaultGroupName: () => t('defaultGroupName'),
+  seedNew: addStarterFavorites
 });
 
 export { assetStore };

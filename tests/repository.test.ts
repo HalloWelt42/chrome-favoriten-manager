@@ -5,6 +5,7 @@ import { IndexedDbAssetStore } from '../src/data/assets';
 import { memoryStore } from '../src/data/keyValue';
 import { isLegacyPlaceholder } from '../src/data/legacy';
 import { LIBRARY_KEY, LibraryRepository, SYNC_KEY, type SnapshotService } from '../src/data/repository';
+import { addStarterFavorites, STARTER_FAVORITES } from '../src/domain/starter';
 import { createSnapshot, listSnapshots, readSnapshot, selectExpired, type SnapshotInfo } from '../src/data/snapshots';
 import { addFavorite, restoreFromTrash, trashFavorites, trashGroup } from '../src/domain/library';
 import type { Library } from '../src/domain/types';
@@ -104,6 +105,25 @@ describe('Repository', () => {
     const lib = await repository.load();
     expect(lib.groups).toHaveLength(1);
     expect(lib.groups[0]!.isDefault).toBe(true);
+  });
+
+  it('füllt nur eine ganz neue Sammlung mit den Startfavoriten', async () => {
+    const kv = memoryStore({});
+    const fresh = new LibraryRepository({ kv, assets: new IndexedDbAssetStore(), snapshots: memorySnapshots(), defaultGroupName: () => 'Favoriten', seedNew: addStarterFavorites });
+    const lib = await fresh.load();
+    expect(lib.favorites.map((f) => f.url)).toEqual(STARTER_FAVORITES.map((s) => s.url));
+    expect(lib.favorites[0]!.groupId).toBe(lib.groups[0]!.id);
+    // Beim zweiten Laden kommt nichts dazu.
+    expect((await fresh.load()).favorites).toHaveLength(STARTER_FAVORITES.length);
+    // Mit Altdaten gibt es keine Startfavoriten.
+    const legacy = new LibraryRepository({
+      kv: memoryStore({ groups: [{ id: 'g', name: 'Alt' }], favorites: [{ id: 'f', url: 'https://alt.example/', groupId: 'g' }] }),
+      assets: new IndexedDbAssetStore(),
+      snapshots: memorySnapshots(),
+      defaultGroupName: () => 'Favoriten',
+      seedNew: addStarterFavorites
+    });
+    expect((await legacy.load()).favorites.map((f) => f.url)).toEqual(['https://alt.example/']);
   });
 
   it('verliert bei gleichzeitigen Änderungen nichts', async () => {

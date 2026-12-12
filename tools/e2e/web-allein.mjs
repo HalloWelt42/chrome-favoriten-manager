@@ -96,7 +96,8 @@ try {
   await closeDialogs(d);
   await d.waitForSelector('.tile', { timeout: 20000 });
   const titel = await d.locator('.tile').evaluateAll((ts) => ts.map((t) => t.textContent ?? ''));
-  check(`Rechner sieht den Favoriten vom Telefon (${titel.length} Kachel)`, titel.length === 1 && titel[0].includes('example.org'));
+  // Das Telefon begann mit dem Startfavoriten (src/domain/starter.ts) und legte example.org dazu.
+  check(`Rechner sieht die Favoriten vom Telefon (${titel.length} Kacheln)`, titel.length === 2 && titel.some((x) => x.includes('example.org')) && titel.some((x) => x.includes('RadioHub')));
   await d.screenshot({ path: join(SHOTS, '05-rechner.png') });
 
   vault = await p.evaluate(async () => {
