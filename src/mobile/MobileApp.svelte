@@ -121,28 +121,28 @@
 <ToastHost />
 
 <style>
-  /* Wie die BücherFreunde-App, deren Kopf und Fußleiste am iPhone sauber sitzen (Nutzer 12.12.2026): die App steht im
-     Fluss der Seite, body ist so hoch wie der sichtbare Schirm (100dvh), die Wurzel füllt ihn; nicht fest (position:
-     fixed, inset 0) über den Schirm gelegt. Kopf- und Fußhöhe, sichere Ränder und das Festhalten von html und body
-     kommen weiter vom Rahmen (data-rahmen). */
-  /* Oben (Nutzer 12.12.2026): Mit der Statusleiste "default" beginnt die Web-App schon unter der Statusleiste, das
-     iPhone meldet trotzdem einen sicheren Rand (gemessen 51 bei 761 von 812); er käme doppelt dazu. Statt seiner
-     eine Einheit Luft (8 px) über dem Kopf, gemeldet über --rahmen-sicher-oben, damit Kopf und alle Ebenen darüber
-     (Blätter, Dialoge, Seiten) denselben Wert nehmen. */
+  /* Höhe der App am iPhone (HELF-488, am Gerät gemessen 12.12.2026, Schirm 375 x 812, Statusleiste "default"): Die
+     Web-App vom Home-Bildschirm zeichnet immer ab der Oberkante des Schirms (sicherer Rand oben 51), ihr Fenster ist
+     aber von Start zu Start verschieden hoch, mal 812, mal nur 761 (Schirm minus Statusleiste). 100%, 100dvh und
+     position: fixed, inset 0 folgen dem Fenster, die Fußleiste stand dann 51 über der Unterkante. Gleich bleibt nur
+     100vh (812). In Safari selbst wäre 100vh höher als die sichtbare Fläche (Leisten), dort gilt 100dvh.
+     --rahmen-hoehe ist die eine Wahrheit für die Höhe; feste Ebenen (Blätter, Dialoge, Hintergrund) messen ihre
+     Unterkante am Fenster und reichen um --rahmen-unten (0 oder -51) weiter hinunter. Der Kopf behält den sicheren
+     Rand oben aus dem Rahmen. */
   :global(:root:has([data-rahmen='app'])) {
+    --rahmen-hoehe: 100dvh;
+    --rahmen-unten: calc(100dvh - var(--rahmen-hoehe));
     overflow: clip;
-    --rahmen-sicher-oben: 8px;
-    --rahmen-kopf-unten: calc(var(--rahmen-kopf) + var(--rahmen-sicher-oben));
   }
 
-  .frame :global([data-rahmen='kopf']) {
-    height: var(--rahmen-kopf-unten);
-    padding-top: var(--rahmen-sicher-oben);
+  @media (display-mode: standalone) {
+    :global(:root:has([data-rahmen='app'])) {
+      --rahmen-hoehe: 100vh;
+    }
   }
 
   :global(:root:has([data-rahmen='app']) body) {
-    height: 100vh;
-    height: 100dvh;
+    height: var(--rahmen-hoehe);
     overflow: clip;
   }
 
@@ -188,7 +188,7 @@
   .failed {
     display: grid;
     place-items: center;
-    height: 100dvh;
+    height: var(--rahmen-hoehe, 100dvh);
     color: var(--text-muted);
   }
 </style>

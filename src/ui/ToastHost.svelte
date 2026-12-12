@@ -37,7 +37,7 @@
     position: fixed;
     left: 50%;
     /* Das Telefon hebt die Meldungen über seine Leiste unten. */
-    bottom: var(--toast-bottom, 28px);
+    bottom: calc(var(--toast-bottom, 28px) + var(--rahmen-unten, 0px));
     z-index: 200;
     display: flex;
     flex-direction: column;

@@ -28,7 +28,7 @@
 <style>
   .background {
     position: fixed;
-    inset: 0;
+    inset: 0 0 var(--rahmen-unten, 0);
     z-index: 0;
     background-size: cover;
     background-position: center;

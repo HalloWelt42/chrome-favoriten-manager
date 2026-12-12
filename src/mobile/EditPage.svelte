@@ -92,7 +92,7 @@
 <style>
   .page {
     position: fixed;
-    inset: 0;
+    inset: 0 0 var(--rahmen-unten, 0);
     z-index: 90;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);

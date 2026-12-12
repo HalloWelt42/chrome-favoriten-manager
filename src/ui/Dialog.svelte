@@ -55,7 +55,7 @@
 <style>
   .backdrop {
     position: fixed;
-    inset: 0;
+    inset: 0 0 var(--rahmen-unten, 0);
     z-index: 100;
     display: flex;
     align-items: center;
@@ -156,8 +156,8 @@
 
     .dialog {
       max-width: none;
-      height: 100dvh;
-      max-height: 100dvh;
+      height: var(--rahmen-hoehe, 100dvh);
+      max-height: var(--rahmen-hoehe, 100dvh);
       border: none;
       border-radius: 0;
       background: var(--surface-solid);
