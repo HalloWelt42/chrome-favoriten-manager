@@ -56,9 +56,30 @@
     app.patchSettings({ background: target === 'dark' ? { imageDark: source } : { imageLight: source } });
   }
 
+  /** Verlauf und Farbe gelten je Modus (HELF-493); hier wird der Modus eingestellt, der gerade zu sehen ist. */
+  const mode = $derived(app.theme);
+  const look = $derived({
+    gradient: mode === 'light' ? bg.gradientLight : bg.gradientDark,
+    color: mode === 'light' ? bg.colorLight : bg.colorDark,
+    custom: mode === 'light' ? bg.customGradientLight : bg.customGradientDark
+  });
+
+  function setGradient(gradient: string): void {
+    app.patchSettings({ background: mode === 'light' ? { gradientLight: gradient } : { gradientDark: gradient } });
+  }
+
+  function setColor(value: string): void {
+    app.patchSettings({ background: mode === 'light' ? { colorLight: value } : { colorDark: value } });
+  }
+
   function customGradient(color1: string, color2: string): void {
+    const gradient = `linear-gradient(135deg, ${color1} 0%, ${color2} 100%)`;
+    const custom = { color1, color2 };
     app.patchSettings({
-      background: { type: 'gradient', customGradient: { color1, color2 }, gradient: `linear-gradient(135deg, ${color1} 0%, ${color2} 100%)` }
+      background:
+        mode === 'light'
+          ? { type: 'gradient', customGradientLight: custom, gradientLight: gradient }
+          : { type: 'gradient', customGradientDark: custom, gradientDark: gradient }
     });
   }
 </script>
@@ -108,21 +129,27 @@
   />
 </Field>
 
+{#if bg.type !== 'image'}
+  <p class="mode-note">
+    <i class={mode === 'light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon'} aria-hidden="true"></i>
+    {t(mode === 'light' ? 'bgForLight' : 'bgForDark')}
+  </p>
+{/if}
 {#if bg.type === 'gradient'}
   <div class="gradients">
-    {#each GRADIENT_PRESETS as gradient (gradient)}
-      <button type="button" class="gradient" class:active={bg.gradient === gradient} style:background={gradient} aria-label={gradient} onclick={() => app.patchSettings({ background: { gradient } })}></button>
+    {#each GRADIENT_PRESETS[mode] as gradient (gradient)}
+      <button type="button" class="gradient" class:active={look.gradient === gradient} style:background={gradient} aria-label={gradient} onclick={() => setGradient(gradient)}></button>
     {/each}
   </div>
   <Field label={t('bgCustomGradient1')} stacked>
-    <ColorPicker value={bg.customGradient.color1} label={t('bgCustomGradient1')} onpick={(c) => customGradient(c, bg.customGradient.color2)} />
+    <ColorPicker value={look.custom.color1} label={t('bgCustomGradient1')} onpick={(c) => customGradient(c, look.custom.color2)} />
   </Field>
   <Field label={t('bgCustomGradient2')} stacked>
-    <ColorPicker value={bg.customGradient.color2} label={t('bgCustomGradient2')} onpick={(c) => customGradient(bg.customGradient.color1, c)} />
+    <ColorPicker value={look.custom.color2} label={t('bgCustomGradient2')} onpick={(c) => customGradient(look.custom.color1, c)} />
   </Field>
 {:else if bg.type === 'color'}
   <Field label={t('bgColor')} stacked>
-    <ColorPicker value={bg.color} label={t('bgColor')} onpick={(c) => app.patchSettings({ background: { color: c } })} />
+    <ColorPicker value={look.color} label={t('bgColor')} onpick={setColor} />
   </Field>
 {:else}
   {#each [{ key: 'dark' as const, label: t('bgImageDark'), source: bg.imageDark }, { key: 'light' as const, label: t('bgImageLight'), source: bg.imageLight }] as entry (entry.key)}
@@ -153,6 +180,15 @@
 {/if}
 
 <style>
+  .mode-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 2px 0 4px;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+
   .gradients {
     display: grid;
     grid-template-columns: repeat(8, minmax(0, 1fr));

@@ -13,8 +13,9 @@
   const image = $derived(bg.type === 'image' ? imageFor(app.theme) : null);
   const imageUrl = $derived(image ? (image.kind === 'asset' ? assetUrls.url(image.ref) || null : image.url) : null);
   const style = $derived.by(() => {
-    if (bg.type === 'gradient') return `background: ${bg.gradient}`;
-    if (bg.type === 'color') return `background: ${bg.color}`;
+    const light = app.theme === 'light';
+    if (bg.type === 'gradient') return `background: ${light ? bg.gradientLight : bg.gradientDark}`;
+    if (bg.type === 'color') return `background: ${light ? bg.colorLight : bg.colorDark}`;
     if (!imageUrl) return 'background: var(--bg-page)';
     const filters = [bg.blur > 0 ? `blur(${bg.blur}px)` : '', bg.brightness !== 100 ? `brightness(${bg.brightness / 100})` : '']
       .filter(Boolean)

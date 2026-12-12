@@ -54,9 +54,12 @@ export const UI_SCALE_PX: Record<UiScale, number> = { normal: 17, large: 19, xla
 export const DEFAULT_ACCENT = '#7f5af0';
 
 export const DEFAULT_GRADIENT = 'linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 50%, #16213e 100%)';
+export const DEFAULT_GRADIENT_LIGHT = 'linear-gradient(135deg, #f7f8fb 0%, #eceff5 50%, #e2e7f0 100%)';
+export const DEFAULT_COLOR = '#1a1a2e';
+export const DEFAULT_COLOR_LIGHT = '#eef0f5';
 
-/** Vorgefertigte Verläufe für den Hintergrund. */
-export const GRADIENT_PRESETS: readonly string[] = [
+/** Vorgefertigte Verläufe für den dunklen Modus. */
+const GRADIENT_PRESETS_DARK: readonly string[] = [
   DEFAULT_GRADIENT,
   'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)',
   'linear-gradient(135deg, #141e30 0%, #243b55 100%)',
@@ -75,6 +78,29 @@ export const GRADIENT_PRESETS: readonly string[] = [
   'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)'
 ];
 
+/** Vorgefertigte Verläufe für den hellen Modus: hell genug für dunkle Beschriftung. */
+const GRADIENT_PRESETS_LIGHT: readonly string[] = [
+  DEFAULT_GRADIENT_LIGHT,
+  'linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%)',
+  'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
+  'linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%)',
+  'linear-gradient(135deg, #cfd9df 0%, #e2ebf0 100%)',
+  'linear-gradient(135deg, #accbee 0%, #e7f0fd 100%)',
+  'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)',
+  'linear-gradient(135deg, #fff1eb 0%, #ace0f9 100%)',
+  'linear-gradient(135deg, #f3e7e9 0%, #e3eeff 100%)',
+  'linear-gradient(135deg, #e6dee9 0%, #fdfcfb 100%)',
+  'linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%)',
+  'linear-gradient(135deg, #e9defa 0%, #fbfcdb 100%)',
+  'linear-gradient(135deg, #c1dfc4 0%, #deecdd 100%)',
+  'linear-gradient(135deg, #d4fc79 0%, #96e6a1 100%)',
+  'linear-gradient(135deg, #fdfcfb 0%, #e2d1c3 100%)',
+  'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)'
+];
+
+/** Vorgefertigte Verläufe je Modus. */
+export const GRADIENT_PRESETS: Record<'dark' | 'light', readonly string[]> = { dark: GRADIENT_PRESETS_DARK, light: GRADIENT_PRESETS_LIGHT };
+
 export function createDefaultSettings(): Settings {
   return {
     theme: 'dark',
@@ -82,9 +108,12 @@ export function createDefaultSettings(): Settings {
     uiScale: 'normal',
     background: {
       type: 'gradient',
-      gradient: DEFAULT_GRADIENT,
-      color: '#1a1a2e',
-      customGradient: { color1: '#1a1a2e', color2: '#16213e' },
+      gradientDark: DEFAULT_GRADIENT,
+      gradientLight: DEFAULT_GRADIENT_LIGHT,
+      colorDark: DEFAULT_COLOR,
+      colorLight: DEFAULT_COLOR_LIGHT,
+      customGradientDark: { color1: '#1a1a2e', color2: '#16213e' },
+      customGradientLight: { color1: '#f5f7fa', color2: '#dde3ee' },
       imageDark: null,
       imageLight: null,
       useDarkForLight: true,

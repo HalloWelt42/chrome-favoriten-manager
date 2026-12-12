@@ -98,6 +98,12 @@ export type ClickBehavior = 'newTab' | 'sameTab';
 export type SortMode = 'manual' | 'name-asc' | 'name-desc' | 'date-desc' | 'date-asc' | 'visits-desc';
 export type StartupGroup = 'last' | 'default' | { groupId: string };
 
+/** Eigener Verlauf aus zwei Farben. */
+export interface CustomGradient {
+  color1: string;
+  color2: string;
+}
+
 /** Bild für den Hintergrund: hochgeladen (Bildspeicher) oder per Adresse. */
 export type ImageSource = { kind: 'asset'; ref: AssetRef } | { kind: 'url'; url: string } | null;
 
@@ -107,9 +113,13 @@ export interface Settings {
   uiScale: UiScale;
   background: {
     type: BackgroundType;
-    gradient: string;
-    color: string;
-    customGradient: { color1: string; color2: string };
+    /** Verlauf, Farbe und eigener Verlauf je Modus, wie die Bilder (HELF-493). */
+    gradientDark: string;
+    gradientLight: string;
+    colorDark: string;
+    colorLight: string;
+    customGradientDark: CustomGradient;
+    customGradientLight: CustomGradient;
     imageDark: ImageSource;
     imageLight: ImageSource;
     useDarkForLight: boolean;

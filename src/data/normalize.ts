@@ -12,6 +12,8 @@ import {
   BACKGROUND_TYPES,
   CLICK_BEHAVIORS,
   createDefaultSettings,
+  DEFAULT_COLOR,
+  DEFAULT_GRADIENT,
   FONT_WEIGHTS,
   LABEL_FONTS,
   LABEL_POSITIONS,
@@ -29,6 +31,7 @@ import {
   type Group,
   type IconChoice,
   type IconOrigin,
+  type CustomGradient,
   type ImageSource,
   type Library,
   type Settings,
@@ -167,6 +170,40 @@ function normalizeStartup(raw: unknown): StartupGroup {
   return typeof s.groupId === 'string' && s.groupId ? { groupId: s.groupId } : 'last';
 }
 
+function customGradient(v: unknown, fallback: CustomGradient): CustomGradient {
+  const g = obj(v);
+  return { color1: color(g.color1, fallback.color1), color2: color(g.color2, fallback.color2) };
+}
+
+const sameGradient = (a: CustomGradient, b: CustomGradient): boolean => a.color1 === b.color1 && a.color2 === b.color2;
+
+type BackgroundLooks = Pick<
+  Settings['background'],
+  'gradientDark' | 'gradientLight' | 'colorDark' | 'colorLight' | 'customGradientDark' | 'customGradientLight'
+>;
+
+/**
+ * Verlauf, Farbe und eigener Verlauf je Modus (HELF-493). Bis 4.4 gab es nur je einen Wert für beide Modi
+ * (gradient, color, customGradient): er gilt weiter im dunklen Modus und auch im hellen, wenn ihn jemand selbst
+ * gewählt hat. War es noch die dunkle Vorgabe, bekommt der helle Modus seine helle Vorgabe.
+ */
+function backgroundLooks(bg: Obj, d: Settings['background']): BackgroundLooks {
+  const oldGradient = str(bg.gradient);
+  const oldColor = color(bg.color, '');
+  const oldCustom = isObj(bg.customGradient) ? customGradient(bg.customGradient, d.customGradientDark) : null;
+  const chosenGradient = oldGradient && oldGradient !== DEFAULT_GRADIENT ? oldGradient : '';
+  const chosenColor = oldColor && oldColor !== DEFAULT_COLOR ? oldColor : '';
+  const chosenCustom = oldCustom && !sameGradient(oldCustom, d.customGradientDark) ? oldCustom : null;
+  return {
+    gradientDark: str(bg.gradientDark) || oldGradient || d.gradientDark,
+    gradientLight: str(bg.gradientLight) || chosenGradient || d.gradientLight,
+    colorDark: color(bg.colorDark, oldColor || d.colorDark),
+    colorLight: color(bg.colorLight, chosenColor || d.colorLight),
+    customGradientDark: customGradient(bg.customGradientDark, oldCustom ?? d.customGradientDark),
+    customGradientLight: customGradient(bg.customGradientLight, chosenCustom ?? d.customGradientLight)
+  };
+}
+
 export function normalizeSettings(raw: unknown): Settings {
   const d = createDefaultSettings();
   const s = obj(raw);
@@ -176,19 +213,13 @@ export function normalizeSettings(raw: unknown): Settings {
   const labels = obj(s.labels);
   const nav = obj(s.navigation);
   const startup = obj(s.startup);
-  const customGradient = obj(bg.customGradient);
   return {
     theme: oneOf(s.theme, THEME_MODES, d.theme),
     accentColor: color(s.accentColor, d.accentColor),
     uiScale: oneOf(s.uiScale, UI_SCALES, d.uiScale),
     background: {
       type: oneOf(bg.type, BACKGROUND_TYPES, d.background.type),
-      gradient: str(bg.gradient) || d.background.gradient,
-      color: color(bg.color, d.background.color),
-      customGradient: {
-        color1: color(customGradient.color1, d.background.customGradient.color1),
-        color2: color(customGradient.color2, d.background.customGradient.color2)
-      },
+      ...backgroundLooks(bg, d.background),
       imageDark: normalizeImageSource(bg.imageDark),
       imageLight: normalizeImageSource(bg.imageLight),
       useDarkForLight: bool(bg.useDarkForLight, d.background.useDarkForLight),
