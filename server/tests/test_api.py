@@ -141,6 +141,8 @@ def test_webseite_mit_schutzkoepfen(cfg: Config, tmp_path: Path) -> None:
         assert c.get("/v1/gibt-es-nicht").status_code == 404
         assert c.get("/v1/info").status_code == 200
         assert c.get("/../../etc/passwd").text == seite.text
+        kopf = c.head("/assets/index-abc123.js")
+        assert kopf.status_code == 200 and kopf.content == b""
 
 
 def test_groesse_mit_drei_ziffern() -> None:

@@ -254,7 +254,7 @@ def _webseite_einhaengen(app: FastAPI, web: Path) -> None:
     def antwort(datei: Path, cache: str) -> FileResponse:
         return FileResponse(datei, headers={**SEITEN_KOEPFE, "Cache-Control": cache})
 
-    @app.get("/{pfad:path}", include_in_schema=False)
+    @app.api_route("/{pfad:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def seite(pfad: str) -> FileResponse:
         if pfad == "v1" or pfad.startswith("v1/"):
             raise HTTPException(status.HTTP_404_NOT_FOUND)

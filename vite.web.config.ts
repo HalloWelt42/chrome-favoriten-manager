@@ -12,10 +12,24 @@ const version = JSON.parse(readFileSync(resolve(__dirname, 'version.json'), 'utf
 /** Symbole nur der Webseite (tools/symbole.py); sie liegen im Wurzelverzeichnis. */
 const WEB_ICONS = resolve(__dirname, 'src/web/icons');
 
+/**
+ * Symbol als data:-Adresse: Über HTTPS mit dem Zertifikat der Hausstelle holt das iPhone ein verlinktes Symbol für den
+ * Home-Bildschirm nicht und zeigt nur den Anfangsbuchstaben; eingebettet braucht es keinen Abruf. Gilt für das
+ * apple-touch-icon und die Manifest-Symbole "any"; die Dateien bleiben zusätzlich im Wurzelverzeichnis.
+ */
+function embedded(file: string): string {
+  return `data:image/png;base64,${readFileSync(resolve(WEB_ICONS, file)).toString('base64')}`;
+}
+
 /** Manifest für "Zum Home-Bildschirm": eigenes Fenster ohne Adressleiste, Icon von FavGrid. */
 function webManifest(): Plugin {
   return {
     name: 'favgrid-web-manifest',
+    transformIndexHtml(html) {
+      const next = html.replace(/(<link rel="apple-touch-icon" href=")\/([^"]+\.png)(")/, (_, a: string, file: string, z: string) => `${a}${embedded(file)}${z}`);
+      if (next === html) throw new Error('apple-touch-icon in index.html nicht gefunden');
+      return next;
+    },
     generateBundle() {
       for (const file of readdirSync(WEB_ICONS)) {
         this.emitFile({ type: 'asset', fileName: file, source: readFileSync(resolve(WEB_ICONS, file)) });
@@ -29,8 +43,8 @@ function webManifest(): Plugin {
         background_color: '#0e0f14',
         theme_color: '#0e0f14',
         icons: [
-          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: embedded('icon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: embedded('icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: '/icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
           { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
