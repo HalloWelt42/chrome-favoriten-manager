@@ -5,8 +5,9 @@
    */
   import { onMount } from 'svelte';
   import * as commands from '../../app/commands';
-  import { listSnapshots, type SnapshotInfo, type SnapshotReason } from '../../data/snapshots';
-  import { formatBytes, formatDateTime, formatNumber, t, type MessageKey } from '../../i18n';
+  import { listSnapshots, type SnapshotInfo } from '../../data/snapshots';
+  import { formatBytes, formatDateTime, formatNumber, t } from '../../i18n';
+  import { snapshotReason } from '../snapshotLabels';
   import Button from '../../ui/Button.svelte';
   import Dialog from '../../ui/Dialog.svelte';
   import ListPager from '../../ui/ListPager.svelte';
@@ -14,18 +15,6 @@
   import { app } from '../state.svelte';
 
   const PAGE_SIZE = 25;
-  const REASONS: Record<SnapshotReason, MessageKey> = {
-    auto: 'snapshotAuto',
-    migration: 'snapshotMigration',
-    damaged: 'snapshotDamaged',
-    'before-import': 'snapshotBeforeImport',
-    'before-restore': 'snapshotBeforeRestore',
-    'before-purge': 'snapshotBeforePurge',
-    'before-reset': 'snapshotBeforeReset',
-    'before-cleanup': 'snapshotBeforeCleanup',
-    'before-sync': 'snapshotBeforeSync',
-    manual: 'snapshotManual'
-  };
 
   let snapshots = $state<SnapshotInfo[]>([]);
   let loading = $state(true);
@@ -77,7 +66,7 @@
       {#each visible as snap (snap.id)}
         <li>
           <span class="when">{formatDateTime(snap.createdAt)}</span>
-          <span class="reason" class:special={snap.reason !== 'auto'}>{t(REASONS[snap.reason])}</span>
+          <span class="reason" class:special={snap.reason !== 'auto'}>{snapshotReason(snap.reason)}</span>
           <span class="counts">{t('snapshotCounts', formatNumber(snap.favoriteCount), snap.groupCount)}</span>
           <span class="size">{formatBytes(snap.bytes)}</span>
           {#if confirmId === snap.id}

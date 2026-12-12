@@ -11,11 +11,13 @@ export type Sheet =
   | { kind: 'actions'; title: string; items: MenuItem[] };
 
 /** Ganze Seiten über dem Reiter "Mehr". */
-export type Page = 'sync' | 'appearance' | 'labels' | 'about';
+export type Page = 'sync' | 'trash' | 'snapshots' | 'appearance' | 'labels' | 'about';
 
 /** Titel der Seiten; der Kopf zeigt ihn (eine Stelle, keine zweite Überschrift auf der Seite). */
 const PAGE_TITLES: Record<Page, MessageKey> = {
   sync: 'sectionSync',
+  trash: 'trashTitle',
+  snapshots: 'snapshotsTitle',
   appearance: 'mobileAccentBackground',
   labels: 'mobileLabelsTiles',
   about: 'mobileAbout'

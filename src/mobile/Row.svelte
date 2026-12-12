@@ -1,11 +1,16 @@
 <script lang="ts">
-  /** Eine Zeile in Blättern und Listen: Symbol, Text, Wert rechts; ganze Zeile tippbar. */
+  /**
+   * Eine Zeile in Blättern und Listen (wie .mobil .t-zeile): Symbol, Name mit Detailzeile, Wert rechts. Mit onclick ist
+   * die ganze Zeile ein Knopf; ohne trägt sie nur Angaben und darf eigene Knöpfe rechts haben (trailing).
+   */
   import type { Snippet } from 'svelte';
 
   interface Props {
     icon?: string;
     emoji?: string;
     label: string;
+    /** Detailzeile unter dem Namen, klein und gedämpft. */
+    meta?: string;
     value?: string;
     active?: boolean;
     /** Wartet auf den Nutzer (gelb hinterlegt). */
@@ -16,23 +21,40 @@
     title?: string;
     group?: string;
     onclick?: () => void;
+    /** Eigenes Symbol links statt icon oder emoji, etwa das Bild eines Favoriten. */
+    leading?: Snippet;
     trailing?: Snippet;
   }
 
-  let { icon, emoji, label, value, active = false, notice = false, danger = false, disabled = false, chevron = false, title, group, onclick, trailing }: Props = $props();
+  let { icon, emoji, label, meta, value, active = false, notice = false, danger = false, disabled = false, chevron = false, title, group, onclick, leading, trailing }: Props = $props();
 </script>
 
-<button type="button" class="row" class:active class:notice class:danger {disabled} {title} data-group={group} {onclick}>
+<svelte:element
+  this={onclick ? 'button' : 'div'}
+  type={onclick ? 'button' : undefined}
+  class="row"
+  class:active
+  class:notice
+  class:danger
+  disabled={onclick ? disabled : undefined}
+  {title}
+  data-group={group}
+  role={onclick ? undefined : 'group'}
+  {onclick}
+>
   <span class="symbol">
-    {#if emoji}<span class="emoji">{emoji}</span>{:else if icon}<i class={icon} aria-hidden="true"></i>{/if}
+    {#if leading}{@render leading()}{:else if emoji}<span class="emoji">{emoji}</span>{:else if icon}<i class={icon} aria-hidden="true"></i>{/if}
   </span>
-  <span class="label">{label}</span>
+  <span class="text">
+    <span class="label">{label}</span>
+    {#if meta}<small class="meta">{meta}</small>{/if}
+  </span>
   <span class="value">
     {#if value}{value}{/if}
     {#if trailing}{@render trailing()}{/if}
     {#if chevron}<i class="fa-solid fa-chevron-right" aria-hidden="true"></i>{/if}
   </span>
-</button>
+</svelte:element>
 
 <style>
   /* Zeile wie in den Appkern-Apps (.mobil .t-zeile); in einer Liste trennt eine Linie die Zeilen. */
@@ -52,7 +74,7 @@
     text-align: left;
   }
 
-  .row:active:not(:disabled) {
+  button.row:active:not(:disabled) {
     background: var(--surface-hover);
   }
 
@@ -77,7 +99,7 @@
     color: var(--danger);
   }
 
-  .row:disabled {
+  button.row:disabled {
     opacity: 0.45;
   }
 
@@ -94,6 +116,17 @@
 
   .emoji {
     font-size: 20px;
+  }
+
+  .text {
+    display: grid;
+    min-width: 0;
+  }
+
+  .meta {
+    margin-top: 2px;
+    color: var(--text-faint);
+    font-size: var(--fs-small);
   }
 
   .label {

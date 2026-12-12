@@ -136,8 +136,10 @@ try {
   await p.waitForSelector('.pille.sync.ok', { timeout: 20000 });
   check('Telefon: für das endgültige Entfernen neu gefragt und übernommen', true);
   await p.locator('button.row', { hasText: 'Papierkorb' }).tap();
-  await p.waitForSelector('.by-sync');
-  check(`Telefon: ${await p.locator('.by-sync').count()} Einträge gekennzeichnet`, (await p.locator('.by-sync').count()) >= 1);
+  // Am Telefon steht die Kennzeichnung in der Detailzeile des Eintrags.
+  const bySync = p.locator('.row', { hasText: 'Vom Abgleich entfernt' });
+  await bySync.first().waitFor();
+  check(`Telefon: ${await bySync.count()} Einträge gekennzeichnet`, (await bySync.count()) >= 1);
   await p.waitForTimeout(600);
   await p.screenshot({ path: join(SHOTS, '05-telefon-papierkorb.png') });
 
