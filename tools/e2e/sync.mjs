@@ -5,6 +5,8 @@
  *
  * Vorher: npx vite build --mode e2e und im Ordner server: uv sync
  * Aufruf: node tools/e2e/sync.mjs
+ * Gegen einen laufenden Server (der Testtresor wird am Ende gelöscht):
+ *   FAVGRID_SYNC_SERVER=https://sync.example node tools/e2e/sync.mjs
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
@@ -14,7 +16,8 @@ import { launch, seedLegacy, TEST_DIR, watchErrors } from './browser.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const PORT = 41020;
-const SERVER = `http://127.0.0.1:${PORT}`;
+const REMOTE = process.env.FAVGRID_SYNC_SERVER ?? '';
+const SERVER = REMOTE || `http://127.0.0.1:${PORT}`;
 const PASSPHRASE = 'ein langer satz zum testen';
 
 const checks = [];
@@ -28,7 +31,7 @@ mkdirSync(join(TEST_DIR, 'bilder'), { recursive: true });
 const shot = (page, name) => page.screenshot({ path: join(TEST_DIR, 'bilder', `${name}.png`) });
 
 const daten = mkdtempSync(join(tmpdir(), 'favgrid-sync-'));
-const server = spawn(join(ROOT, 'server/.venv/bin/python'), ['-m', 'favgrid_sync'], {
+const server = REMOTE ? null : spawn(join(ROOT, 'server/.venv/bin/python'), ['-m', 'favgrid_sync'], {
   cwd: join(ROOT, 'server'),
   env: { ...process.env, FAVGRID_HOST: '127.0.0.1', FAVGRID_PORT: String(PORT), FAVGRID_DATEN: daten },
   stdio: ['ignore', 'ignore', 'pipe']
@@ -179,13 +182,21 @@ try {
   await shot(pa, 'sync-7-angekommen');
   const status = await a.worker.evaluate(async () => (await chrome.storage.local.get('syncStatus')).syncStatus);
   check('A meldet keinen Fehler', !status.lastError, JSON.stringify(status.lastError));
+
+  // Aufräumen über die Bedienung: Daten auf dem Server löschen
+  await pa.locator('.panel button', { hasText: 'Daten auf Server löschen' }).click();
+  await pa.locator('.dialog footer button', { hasText: 'Endgültig löschen' }).click();
+  await pa.waitForSelector('.panel button:has-text("Sync einrichten")');
+  const gone = await fetch(`${SERVER}/v1/tresore/${access.vault}/stand`, { headers: auth });
+  check('Tresor auf dem Server gelöscht', gone.status === 401, String(gone.status));
+  await shot(pa, 'sync-8-geloescht');
 } catch (error) {
   console.error(error);
   checks.push(false);
 } finally {
   await a.context.close();
   await b.context.close();
-  server.kill();
+  server?.kill();
 }
 
 const relevant = errors.filter((e) => !e.includes('favicon') && !e.includes('net::ERR'));
