@@ -6,7 +6,7 @@
   import { onMount } from 'svelte';
   import * as commands from '../../app/commands';
   import { listSnapshots, type SnapshotInfo, type SnapshotReason } from '../../data/snapshots';
-  import { formatDateTime, formatNumber, t, type MessageKey } from '../../i18n';
+  import { formatBytes, formatDateTime, formatNumber, t, type MessageKey } from '../../i18n';
   import Button from '../../ui/Button.svelte';
   import Dialog from '../../ui/Dialog.svelte';
   import ListPager from '../../ui/ListPager.svelte';
@@ -64,9 +64,6 @@
     }
   }
 
-  function size(bytes: number): string {
-    return bytes > 1024 * 1024 ? `${formatNumber(Math.round(bytes / 104857.6) / 10)} MB` : `${formatNumber(Math.max(1, Math.round(bytes / 1024)))} KB`;
-  }
 </script>
 
 <Dialog title={t('snapshotsTitle')} icon="fa-solid fa-clock-rotate-left" width="l" onclose={() => app.closeDialog()}>
@@ -82,7 +79,7 @@
           <span class="when">{formatDateTime(snap.createdAt)}</span>
           <span class="reason" class:special={snap.reason !== 'auto'}>{t(REASONS[snap.reason])}</span>
           <span class="counts">{t('snapshotCounts', formatNumber(snap.favoriteCount), snap.groupCount)}</span>
-          <span class="size">{size(snap.bytes)}</span>
+          <span class="size">{formatBytes(snap.bytes)}</span>
           {#if confirmId === snap.id}
             <span class="confirm">
               <Button variant="ghost" onclick={() => (confirmId = null)}>{t('cancel')}</Button>

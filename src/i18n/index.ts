@@ -35,3 +35,21 @@ export function formatDateTime(timestamp: number): string {
 export function formatNumber(value: number): string {
   return value.toLocaleString(uiLanguage());
 }
+
+const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
+
+/**
+ * Größe mit höchstens drei Ziffern vor dem Komma: 0,98 MB, 31,10 MB, 447,0 MB. Ab 1000 die nächste
+ * Einheit (nie "1.024 MB"); Bytes ganz.
+ */
+export function formatBytes(bytes: number): string {
+  let value = Math.max(0, bytes);
+  let unit = 0;
+  while (value >= 1000 && unit < BYTE_UNITS.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  const digits = unit === 0 ? 0 : value < 100 ? 2 : 1;
+  const text = value.toLocaleString(uiLanguage(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return `${text} ${BYTE_UNITS[unit]}`;
+}

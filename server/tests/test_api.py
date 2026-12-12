@@ -101,7 +101,9 @@ def test_grenzen_greifen(client: TestClient) -> None:
     assert client.put(f"/v1/tresore/{t}/bilder/{KENNUNG}", content=b"x" * 2_000, headers=auth(z)).status_code == 413
     for _ in range(9):
         assert client.post(f"/v1/tresore/{t}/aenderungen", content=b"x" * 1_000, headers=auth(z)).status_code == 201
-    assert client.post(f"/v1/tresore/{t}/aenderungen", content=b"x" * 1_500, headers=auth(z)).status_code == 507
+    voll = client.post(f"/v1/tresore/{t}/aenderungen", content=b"x" * 1_500, headers=auth(z))
+    assert voll.status_code == 507
+    assert "9,77 KB" in voll.json()["detail"]
     stand = client.get(f"/v1/tresore/{t}/stand", headers=auth(z)).json()
     assert stand["bytes"] == 9_000 and stand["grenze"] == 10_000
 
@@ -139,3 +141,12 @@ def test_webseite_mit_schutzkoepfen(cfg: Config, tmp_path: Path) -> None:
         assert c.get("/v1/gibt-es-nicht").status_code == 404
         assert c.get("/v1/info").status_code == 200
         assert c.get("/../../etc/passwd").text == seite.text
+
+
+def test_groesse_mit_drei_ziffern() -> None:
+    from favgrid_sync.api import groesse
+
+    assert groesse(512) == "512 B"
+    assert groesse(1000) == "0,98 KB"
+    assert groesse(447 * 1024 * 1024) == "447,0 MB"
+    assert groesse(1024 * 1024 * 1024) == "1,00 GB"

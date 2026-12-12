@@ -5,7 +5,7 @@
    */
   import { sync } from '../../app/services';
   import { platform } from '../../platform';
-  import { formatDateTime, formatNumber, t } from '../../i18n';
+  import { formatBytes, formatDateTime, formatNumber, t } from '../../i18n';
   import { errorCode, type SyncConnection } from '../../sync/service';
   import type { Pairing, ServerDevice, ServerUsage } from '../../sync/transport';
   import Button from '../../ui/Button.svelte';
@@ -55,10 +55,6 @@
     } finally {
       busy = false;
     }
-  }
-
-  function megabytes(bytes: number): string {
-    return `${formatNumber(Math.round((bytes / 1024 / 1024) * 10) / 10)} MB`;
   }
 
   async function allowAgain(): Promise<void> {
@@ -146,7 +142,7 @@
 
   <div class="stats">
     <div><b>{formatNumber(app.library?.favorites.length ?? 0)}</b><small>{t('syncStatFavorites')}</small></div>
-    <div><b>{usage ? megabytes(usage.bytes) : '-'}</b><small>{t('syncStatStorage', usage ? megabytes(usage.grenze) : '-')}</small></div>
+    <div><b>{usage ? formatBytes(usage.bytes) : '-'}</b><small>{t('syncStatStorage', usage ? formatBytes(usage.grenze) : '-')}</small></div>
     <div><b>{formatNumber(devices.length)}</b><small>{t('syncStatDevices')}</small></div>
   </div>
   {#if status.lastResult}

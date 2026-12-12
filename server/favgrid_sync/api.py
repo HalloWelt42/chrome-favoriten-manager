@@ -42,6 +42,16 @@ from .models import (
 from .store import GeraetZeile, Store
 
 ANTWORT_MAX_BYTES = 8 * 1024 * 1024
+EINHEITEN = ("B", "KB", "MB", "GB", "TB")
+
+
+def groesse(anzahl: int) -> str:
+    """Höchstens drei Ziffern vor dem Komma (0,98 / 31,10 / 447,0), ab 1000 die nächste Einheit."""
+    wert, stufe = float(anzahl), 0
+    while wert >= 1000 and stufe < len(EINHEITEN) - 1:
+        wert, stufe = wert / 1024, stufe + 1
+    stellen = 0 if stufe == 0 else (2 if wert < 100 else 1)
+    return f"{wert:.{stellen}f}".replace(".", ",") + f" {EINHEITEN[stufe]}"
 KENNUNG = re.compile(KENNUNG_MUSTER)
 
 
@@ -87,7 +97,7 @@ def erstelle_app(config: Config | None = None) -> FastAPI:
         if store.belegt(tresor) + neu > cfg.tresor_max_bytes:
             raise HTTPException(
                 status.HTTP_507_INSUFFICIENT_STORAGE,
-                f"Der Tresor ist voll ({cfg.tresor_max_bytes // (1024 * 1024)} MB).",
+                f"Der Tresor ist voll ({groesse(cfg.tresor_max_bytes)}).",
             )
 
     @app.get("/v1/info", response_model=Info)

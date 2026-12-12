@@ -12,5 +12,5 @@ services:
     environment:
       FAVGRID_NAME: ${FAVGRID_NAME:-FavGrid Sync}
       FAVGRID_WEB: /web
-      FAVGRID_TRESOR_MAX_MB: ${FAVGRID_TRESOR_MAX_MB:-100}
+      FAVGRID_TRESOR_MAX_MB: ${FAVGRID_TRESOR_MAX_MB:-1024}
     restart: unless-stopped

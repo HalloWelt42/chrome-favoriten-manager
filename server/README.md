@@ -24,7 +24,7 @@ Alle Grenzen sind über Umgebungsvariablen einstellbar und unter `/v1/info` sich
 
 | Variable | Vorgabe | Bedeutung |
 |---|---|---|
-| `FAVGRID_TRESOR_MAX_MB` | 100 | Platz je Tresor (Blöcke und Bilder) |
+| `FAVGRID_TRESOR_MAX_MB` | 1024 | Platz je Tresor (Blöcke und Bilder) |
 | `FAVGRID_BLOCK_MAX_MB` | 16 | größter einzelner Änderungsblock |
 | `FAVGRID_BILD_MAX_MB` | 4 | größtes einzelnes Bild |
 | `FAVGRID_ANFRAGEN_JE_MINUTE` | 600 | Anfragen je Adresse und Minute |
