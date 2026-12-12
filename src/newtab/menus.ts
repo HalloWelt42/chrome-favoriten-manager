@@ -1,5 +1,6 @@
 /** Kontextmenüs für Favoriten und Gruppen. */
 import * as commands from '../app/commands';
+import { platform } from '../platform';
 import { groupMembers } from '../domain/library';
 import type { Favorite, Group } from '../domain/types';
 import { favoriteName } from '../domain/views';
@@ -9,18 +10,23 @@ import { toasts } from '../ui/toasts.svelte';
 import { reorder } from './reorder.svelte';
 import { app } from './state.svelte';
 
-export function favoriteMenu(fav: Favorite): MenuItem[] {
-  const moveTargets = app.groups
+/** Ziele zum Verschieben: alle Gruppen außer der eigenen. */
+export function moveMenu(fav: Favorite): MenuItem[] {
+  return app.groups
     .filter((g) => g.id !== fav.groupId)
     .map<MenuItem>((g) => ({
       label: `${g.icon} ${g.name}`,
       icon: 'fa-solid fa-folder',
       run: () => app.run(() => commands.moveFavorites([fav.id], g.id), t('toastMovedTo', g.name))
     }));
+}
+
+export function favoriteMenu(fav: Favorite): MenuItem[] {
+  const moveTargets = moveMenu(fav);
   const items: MenuItem[] = [
     { label: t('menuOpen'), icon: 'fa-solid fa-arrow-up-right-from-square', run: () => void (window.location.href = fav.url) },
-    { label: t('menuOpenNewTab'), icon: 'fa-regular fa-window-restore', run: () => void chrome.tabs.create({ url: fav.url, active: true }) },
-    { label: t('menuOpenBackground'), icon: 'fa-solid fa-layer-group', run: () => app.openInBackground(fav) },
+    { label: t('menuOpenNewTab'), icon: 'fa-regular fa-window-restore', run: () => platform.openInNewTab(fav.url, true) },
+    ...(platform.backgroundTabs ? [{ label: t('menuOpenBackground'), icon: 'fa-solid fa-layer-group', run: () => app.openInBackground(fav) }] : []),
     { label: t('menuCopyUrl'), icon: 'fa-regular fa-copy', run: () => copyUrl(fav.url) },
     { label: t('menuEdit'), icon: 'fa-solid fa-pen', separatorBefore: true, run: () => editFavorite(fav) },
     { label: t('menuChooseIcon'), icon: 'fa-regular fa-image', run: () => editFavorite(fav, true) }
@@ -95,7 +101,7 @@ export function confirmTrashGroup(group: Group): void {
   });
 }
 
-async function copyUrl(url: string): Promise<void> {
+export async function copyUrl(url: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(url);
     toasts.show(t('toastUrlCopied'));

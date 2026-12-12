@@ -1,6 +1,6 @@
 /** Sync-Zustand für die Oberfläche: Verbindung und letzter Abgleich, live aus dem Speicher. */
 import { sync } from '../app/services';
-import { chromeLocalStore } from '../data/keyValue';
+import { platform } from '../platform';
 import { t, type MessageKey } from '../i18n';
 import { IDLE_STATUS, SYNC_CONNECTION_KEY, SYNC_STATUS_KEY, type SyncConnection, type SyncErrorCode, type SyncStatus } from '../sync/service';
 
@@ -31,6 +31,8 @@ export function hostOf(url: string): string {
 
 class SyncView {
   connection = $state<SyncConnection | null>(null);
+  /** Verbindung einmal gelesen (die Webseite entscheidet danach zwischen Beitritt und Oberfläche). */
+  loaded = $state(false);
   status = $state<SyncStatus>(IDLE_STATUS);
   /** Tickt jede Minute, damit "vor 2 Min" weiterläuft. */
   now = $state(Date.now());
@@ -50,12 +52,18 @@ class SyncView {
           : t('syncAgo', relativeTime(this.status.lastSuccess, this.now))
   );
 
+  /** Kurzform für enge Köpfe (Telefon): nur die Zeit seit dem letzten Abgleich. */
+  readonly shortLabel: string = $derived(this.lamp === 'ok' ? relativeTime(this.status.lastSuccess, this.now) : this.label);
+
   start(): void {
     if (this.started) return;
     this.started = true;
-    void sync.connection().then((c) => (this.connection = c));
+    void sync.connection().then((c) => {
+      this.connection = c;
+      this.loaded = true;
+    });
     void sync.status().then((s) => (this.status = s));
-    chromeLocalStore.onChanged((changes) => {
+    platform.kv.onChanged((changes) => {
       if (SYNC_CONNECTION_KEY in changes) void sync.connection().then((c) => (this.connection = c));
       if (SYNC_STATUS_KEY in changes) void sync.status().then((s) => (this.status = s));
     });

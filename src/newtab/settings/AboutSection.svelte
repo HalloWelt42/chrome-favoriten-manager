@@ -1,5 +1,6 @@
 <script lang="ts">
   import { appVersion } from '../../app/services';
+  import { platform } from '../../platform';
   import { t } from '../../i18n';
   import Button from '../../ui/Button.svelte';
 
@@ -28,7 +29,7 @@
 <h3 class="settings-heading">{t('headingSupport')}</h3>
 <p class="hint">{t('aboutDonate')}</p>
 <div class="settings-actions">
-  <Button icon="fa-solid fa-heart" onclick={() => chrome.tabs.create({ url: chrome.runtime.getURL('donate/index.html') })}>{t('donate')}</Button>
+  {#if platform.donate}<Button icon="fa-solid fa-heart" onclick={platform.donate}>{t('donate')}</Button>{/if}
 </div>
 
 <style>

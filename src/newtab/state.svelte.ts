@@ -13,8 +13,9 @@ import { smartCounts, smartFavorites, type SmartView } from '../domain/smartView
 import type { Favorite, Group, Library, Settings, TrashEntry } from '../domain/types';
 import { paginate, searchFavorites, sortFavorites, type SearchHit } from '../domain/views';
 import { t } from '../i18n';
-import { hasSiteAccess, onSiteAccessChange } from '../icons/permissions';
+import { hasSiteAccess, onSiteAccessChange, siteAccessAvailable } from '../icons/permissions';
 import { toasts } from '../ui/toasts.svelte';
+import { platform } from '../platform';
 
 export type Dialog =
   | { kind: 'favorite'; favoriteId: string | null; groupId: string; focusIcons?: boolean; /** Platz für einen neuen Favoriten in der Gruppe */ index?: number }
@@ -85,7 +86,8 @@ export class NewtabState {
   showsGrid = $derived(this.view.kind === 'group' || this.view.kind === 'smart' || (this.view.kind === 'cleanup' && this.searching));
   /** Filter der Bibliothek; bleibt beim Wechsel der Ansicht erhalten. */
   libraryFilter = $state<LibraryFilter>('all');
-  cleanup = $derived<CleanupSummary | null>(this.library ? cleanupSummary(this.library) : null);
+  private shownGroupId: string | null = null;
+  cleanup = $derived<CleanupSummary | null>(this.library ? cleanupSummary(this.library, siteAccessAvailable) : null);
   /** Was das Raster zeigt: Suchtreffer oder die aktuelle Ansicht. */
   visibleList = $derived<Favorite[]>(this.searching ? this.searchHits.map((h) => h.favorite) : this.groupFavorites);
   pageSlice = $derived(paginate(this.visibleList, this.page, this.perPage, this.arrangeable));
@@ -95,13 +97,27 @@ export class NewtabState {
   );
   trashCount = $derived(this.library?.trash.length ?? 0);
 
+  private loading: Promise<void> | null = null;
+  private initialized = false;
+
+  /** Nur lesen und mitlaufen (etwa für die Seite "Unterstützen"); einmal je Seite. */
+  load(): Promise<void> {
+    this.loading ??= (async () => {
+      repository.subscribe((next) => {
+        // Noch nicht gespeicherte Regler-Werte nicht von älteren Ständen überschreiben lassen.
+        if (Object.keys(this.pendingSettings).length > 0) applySettingsPatch(next.settings, this.pendingSettings);
+        this.library = next;
+      });
+      this.library = await repository.load();
+    })();
+    return this.loading;
+  }
+
+  /** Volle Oberfläche: laden, Einstellungen sichern, Icons, Startgruppe. Mehrfacher Aufruf schadet nicht. */
   async init(): Promise<void> {
-    repository.subscribe((next) => {
-      // Noch nicht gespeicherte Regler-Werte nicht von älteren Ständen überschreiben lassen.
-      if (Object.keys(this.pendingSettings).length > 0) applySettingsPatch(next.settings, this.pendingSettings);
-      this.library = next;
-    });
-    this.library = await repository.load();
+    await this.load();
+    if (this.initialized) return;
+    this.initialized = true;
     // Gesammelte Einstellungen nicht verlieren, wenn der Tab verschwindet.
     const flush = (): void => void this.commitSettings();
     addEventListener('pagehide', flush);
@@ -117,6 +133,12 @@ export class NewtabState {
     this.selectGroup(this.startGroupId(), false);
   }
 
+  /** Zurück zur zuletzt gezeigten Gruppe (etwa aus der Bibliothek), sonst zur Startgruppe. */
+  returnToGroup(): void {
+    const known = this.shownGroupId && this.groups.some((g) => g.id === this.shownGroupId);
+    this.selectGroup(known ? this.shownGroupId! : this.startGroupId(), false);
+  }
+
   private startGroupId(): string {
     const lib = this.library!;
     const { group, lastGroupId } = lib.settings.startup;
@@ -130,6 +152,7 @@ export class NewtabState {
 
   selectGroup(groupId: string, remember = true): void {
     this.view = { kind: 'group', groupId };
+    this.shownGroupId = groupId;
     this.page = 0;
     this.searchText = '';
     if (remember && this.settings.startup.lastGroupId !== groupId) void commands.rememberGroup(groupId);
@@ -235,13 +258,13 @@ export class NewtabState {
     const modifier = event.ctrlKey || event.metaKey;
     const inNewTab = newTabByDefault !== modifier;
     void commands.recordVisit(fav.id);
-    if (inNewTab) void chrome.tabs.create({ url: fav.url, active: !event.shiftKey });
+    if (inNewTab) platform.openInNewTab(fav.url, !event.shiftKey);
     else void this.commitSettings().finally(() => (window.location.href = fav.url));
   }
 
   openInBackground(fav: Favorite): void {
     void commands.recordVisit(fav.id);
-    void chrome.tabs.create({ url: fav.url, active: false });
+    platform.openInNewTab(fav.url, false);
   }
 
   confirm(dialog: Omit<Extract<Dialog, { kind: 'confirm' }>, 'kind'>): void {

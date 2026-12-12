@@ -39,7 +39,7 @@ export function openDatabase(): Promise<IDBDatabase> {
     };
     request.onerror = () => {
       dbPromise = null;
-      reject(request.error);
+      reject(request.error ?? new Error('indexeddb open failed'));
     };
   });
   return dbPromise;
@@ -48,7 +48,7 @@ export function openDatabase(): Promise<IDBDatabase> {
 function promisify<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onerror = () => reject(request.error ?? new Error('indexeddb request failed'));
   });
 }
 
@@ -70,8 +70,8 @@ export async function idbGetAllKeys(store: StoreName): Promise<IDBValidKey[]> {
 export async function idbPut(store: StoreName, value: unknown, key?: IDBValidKey): Promise<void> {
   const db = await openDatabase();
   const tx = db.transaction(store, 'readwrite');
-  tx.objectStore(store).put(value, key);
-  await transactionDone(tx);
+  const request = tx.objectStore(store).put(value, key);
+  await transactionDone(tx, request);
 }
 
 export async function idbDelete(store: StoreName, keys: IDBValidKey[]): Promise<void> {
@@ -83,10 +83,11 @@ export async function idbDelete(store: StoreName, keys: IDBValidKey[]): Promise<
   await transactionDone(tx);
 }
 
-function transactionDone(tx: IDBTransaction): Promise<void> {
+/** request: die Anfrage, deren Fehler genauer ist als der des Vorgangs (WebKit nennt dort oft keinen). */
+function transactionDone(tx: IDBTransaction, request?: IDBRequest): Promise<void> {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    tx.onerror = () => reject(request?.error ?? tx.error ?? new Error('indexeddb transaction failed'));
     tx.onabort = () => reject(tx.error ?? new Error('transaction aborted'));
   });
 }

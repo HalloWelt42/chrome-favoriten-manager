@@ -1,0 +1,241 @@
+<script lang="ts">
+  /**
+   * Kopf am Telefon: Marke, Sync-Stand, Darstellung (Aa); darunter die Suche und auf dem
+   * Start die Gruppen als Reiter. Gruppen nehmen beim Anordnen eine gezogene Kachel an.
+   */
+  import { formatNumber, t } from '../i18n';
+  import { syncView } from '../newtab/syncState.svelte';
+  import { app } from '../newtab/state.svelte';
+  import { drag } from './drag.svelte';
+  import { mobile } from './ui.svelte';
+
+  interface Props {
+    tab: 'start' | 'library' | 'more';
+  }
+
+  let { tab }: Props = $props();
+  let chips: HTMLDivElement | undefined = $state();
+
+  syncView.start();
+
+  const searchable = $derived(tab === 'start' || tab === 'library');
+
+  // Gewählte Gruppe im Reiterband sichtbar halten.
+  $effect(() => {
+    const id = app.view.kind === 'group' ? app.currentGroup?.id : null;
+    if (!chips || !id) return;
+    chips.querySelector<HTMLElement>(`[data-group="${CSS.escape(id)}"]`)?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  });
+
+  function openSync(): void {
+    mobile.more = true;
+    mobile.page = null;
+  }
+</script>
+
+<header class="head">
+  <div class="line">
+    <span class="brand"><span class="logo"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i></span>FavGrid</span>
+    <button type="button" class="tool sync {syncView.lamp}" data-action="sync" title={t('syncLampTitle', syncView.label)} onclick={openSync}>
+      <span class="lamp" aria-hidden="true"></span>{syncView.shortLabel}
+    </button>
+    <button type="button" class="tool" data-action="appearance" title={t('mobileAppearance')} aria-label={t('mobileAppearance')} onclick={() => mobile.openSheet({ kind: 'appearance' })}>Aa</button>
+  </div>
+
+  {#if searchable}
+    <label class="search" class:filled={app.searchText.length > 0}>
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input type="search" placeholder={t('mobileSearch')} bind:value={app.searchText} enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" />
+      {#if app.searchText}
+        <button type="button" class="clear" aria-label={t('close')} onclick={() => (app.searchText = '')}><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      {/if}
+    </label>
+  {/if}
+
+  {#if tab === 'start' && !app.searching}
+    <div class="chips" bind:this={chips}>
+      <button type="button" class="chip all" title={t('mobileAllGroups')} aria-label={t('mobileAllGroups')} onclick={() => mobile.openSheet({ kind: 'groups' })}>
+        <i class="fa-solid fa-bars" aria-hidden="true"></i>
+      </button>
+      {#each app.groups as group (group.id)}
+        <button
+          type="button"
+          class="chip"
+          class:active={app.view.kind === 'group' && group.id === app.currentGroup?.id}
+          class:drop={drag.hoverGroupId === group.id}
+          data-group={group.id}
+          onclick={() => app.selectGroup(group.id)}
+        >
+          <span class="emoji">{group.icon}</span>{group.name}<span class="count">{formatNumber(app.counts.get(group.id) ?? 0)}</span>
+        </button>
+      {/each}
+    </div>
+  {/if}
+</header>
+
+<style>
+  .head {
+    display: grid;
+    gap: 10px;
+    padding: max(10px, env(safe-area-inset-top)) 12px 10px;
+    background: linear-gradient(var(--panel), transparent);
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: auto;
+    font-size: var(--fs-large);
+    font-weight: 700;
+  }
+
+  .logo {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: var(--accent);
+    color: var(--accent-contrast);
+    font-size: 15px;
+  }
+
+  .tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 40px;
+    min-width: 44px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-s);
+    background: var(--surface);
+    backdrop-filter: var(--glass);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--fs-small);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .lamp {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--text-faint);
+  }
+
+  .sync.ok .lamp {
+    background: var(--success);
+  }
+
+  .sync.running .lamp {
+    background: var(--warning);
+  }
+
+  .sync.error .lamp {
+    background: var(--danger);
+  }
+
+  .search {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 4px 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-m);
+    background: var(--surface);
+    backdrop-filter: var(--glass);
+    color: var(--text-faint);
+  }
+
+  .search.filled {
+    background: var(--panel);
+    color: var(--text);
+  }
+
+  /* 16px und mehr: iOS vergrößert die Seite sonst beim Tippen ins Feld. */
+  .search input {
+    min-width: 0;
+    border: none;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: max(16px, var(--fs-base));
+    outline: none;
+  }
+
+  .search input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .clear {
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: none;
+    color: var(--text-faint);
+  }
+
+  .chips {
+    display: flex;
+    gap: 6px;
+    margin: 0 -12px;
+    padding: 0 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-s);
+    background: var(--surface);
+    backdrop-filter: var(--glass);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--fs-small);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .chip.active {
+    border-color: transparent;
+    background: var(--surface-select);
+    color: var(--text);
+  }
+
+  .chip.drop {
+    background: color-mix(in srgb, var(--accent) 40%, var(--surface));
+    color: var(--text);
+  }
+
+  .chip .count {
+    color: var(--text-faint);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .emoji {
+    font-size: 16px;
+  }
+</style>

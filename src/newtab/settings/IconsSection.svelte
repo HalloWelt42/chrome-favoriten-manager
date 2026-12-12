@@ -1,7 +1,7 @@
 <script lang="ts">
   import { RETRY_AFTER_MS } from '../../app/autoIcons';
   import { formatNumber, t } from '../../i18n';
-  import { requestSiteAccess, revokeSiteAccess } from '../../icons/permissions';
+  import { requestSiteAccess, revokeSiteAccess, siteAccessAvailable } from '../../icons/permissions';
   import Button from '../../ui/Button.svelte';
   import Toggle from '../../ui/Toggle.svelte';
   import { toasts } from '../../ui/toasts.svelte';
@@ -40,6 +40,7 @@
   }
 </script>
 
+{#if siteAccessAvailable}
 <h3 class="settings-heading">{t('headingIconSearch')}</h3>
 <p class="hint">{t('iconsIntro')}</p>
 <Toggle checked={icons.autoDetect} label={t('iconsAuto')} title={t('iconsAutoTitle')} onchange={(v) => app.patchSettings({ icons: { autoDetect: v } })} />
@@ -55,6 +56,8 @@
   {/if}
 </div>
 
+{/if}
+
 <h3 class="settings-heading">{t('headingIconState')}</h3>
 <dl class="stats">
   <dt>{t('iconsStatCustom')}</dt><dd>{formatNumber(stats.custom)}</dd>
@@ -62,10 +65,12 @@
   <dt title={t('iconsStatMissingTitle', Math.round(RETRY_AFTER_MS / 86400000))}>{t('iconsStatMissing')}</dt><dd>{formatNumber(stats.missing)}</dd>
   <dt>{t('iconsStatOpen')}</dt><dd>{formatNumber(stats.open)}</dd>
 </dl>
+{#if siteAccessAvailable}
 <div class="settings-actions">
   <Button icon="fa-solid fa-magnifying-glass" title={t('iconsSearchMissingTitle')} onclick={() => searchAll(true)}>{t('iconsSearchMissing')}</Button>
   <Button variant="ghost" icon="fa-solid fa-rotate" title={t('iconsSearchAllTitle')} onclick={() => searchAll(false)}>{t('iconsSearchAll')}</Button>
 </div>
+{/if}
 {#if app.autoIconPending > 0}
   <p class="hint"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> {t('iconSearchRunning', app.autoIconPending)}</p>
 {/if}

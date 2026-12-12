@@ -17,7 +17,6 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
 from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 
 from .config import Config
 from .limits import Fenster
@@ -209,14 +208,51 @@ def erstelle_app(config: Config | None = None) -> FastAPI:
 
     web = cfg.web
     if web is not None and (web / "index.html").is_file():
-        # Die Webseite (FavGrid im Browser) liegt neben der Schnittstelle, gleiche Herkunft.
-        app.mount("/assets", StaticFiles(directory=web / "assets"), name="assets")
-
-        @app.get("/{pfad:path}", include_in_schema=False)
-        def seite(pfad: str) -> FileResponse:
-            datei = (web / pfad).resolve()
-            if pfad and datei.is_file() and Path(web.resolve()) in datei.parents:
-                return FileResponse(datei)
-            return FileResponse(web / "index.html")
+        _webseite_einhaengen(app, web)
 
     return app
+
+
+# Die Webseite hält nach dem Beitritt den Schlüssel des Tresors. Darum lädt sie nur eigene Skripte,
+# spricht nur mit diesem Server und lässt sich nicht in fremde Seiten einbetten. Argon2id läuft als
+# WebAssembly ('wasm-unsafe-eval'); Svelte setzt Stile auch als Attribut ('unsafe-inline' nur für Stile).
+SEITEN_KOEPFE = {
+    "Content-Security-Policy": "; ".join(
+        [
+            "default-src 'self'",
+            "script-src 'self' 'wasm-unsafe-eval'",
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: blob:",
+            "font-src 'self'",
+            "connect-src 'self'",
+            "manifest-src 'self'",
+            "object-src 'none'",
+            "base-uri 'none'",
+            "form-action 'none'",
+            "frame-ancestors 'none'",
+        ]
+    ),
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+}
+
+
+def _webseite_einhaengen(app: FastAPI, web: Path) -> None:
+    """Liefert die Webseite (FavGrid im Browser) neben der Schnittstelle aus, gleiche Herkunft."""
+    wurzel = web.resolve()
+
+    def antwort(datei: Path, cache: str) -> FileResponse:
+        return FileResponse(datei, headers={**SEITEN_KOEPFE, "Cache-Control": cache})
+
+    @app.get("/{pfad:path}", include_in_schema=False)
+    def seite(pfad: str) -> FileResponse:
+        if pfad == "v1" or pfad.startswith("v1/"):
+            raise HTTPException(status.HTTP_404_NOT_FOUND)
+        datei = (wurzel / pfad).resolve()
+        if pfad and datei.is_file() and wurzel in datei.parents:
+            # Gebaute Dateien tragen ihre Prüfsumme im Namen und ändern sich nie.
+            gebaut = datei.parent == wurzel / "assets" and "-" in datei.stem
+            return antwort(datei, "public, max-age=31536000, immutable" if gebaut else "no-cache")
+        # Alles andere ist die Seite selbst; immer frisch, damit eine neue Fassung sofort gilt.
+        return antwort(wurzel / "index.html", "no-cache")
+

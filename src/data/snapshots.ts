@@ -43,8 +43,9 @@ export interface SnapshotInfo {
   bytes: number;
 }
 
+/** Gepackt als rohe Bytes (Blobs lassen sich in WebKit im privaten Modus nicht speichern); ältere Stände als Blob. */
 interface SnapshotRecord extends SnapshotInfo {
-  data: Blob;
+  data: ArrayBuffer | Blob;
 }
 
 /** Abstand zwischen zwei automatischen Ständen. */
@@ -63,8 +64,8 @@ async function gzip(text: string): Promise<Blob> {
   return new Response(stream).blob();
 }
 
-async function gunzip(blob: Blob): Promise<string> {
-  const stream = blob.stream().pipeThrough(new DecompressionStream('gzip'));
+async function gunzip(data: ArrayBuffer | Blob): Promise<string> {
+  const stream = (data instanceof Blob ? data : new Blob([data])).stream().pipeThrough(new DecompressionStream('gzip'));
   return new Response(stream).text();
 }
 
@@ -105,7 +106,7 @@ export async function createSnapshot(reason: SnapshotReason, payload: SnapshotPa
     assetRefs: library ? libraryRefs(library) : [],
     bytes: data.size
   };
-  const record: SnapshotRecord = { ...info, data };
+  const record: SnapshotRecord = { ...info, data: await data.arrayBuffer() };
   await idbPut(STORES.snapshots, record);
   await idbPut(STORES.meta, now, lastTimeKey(reason));
   return info;

@@ -147,4 +147,33 @@
   @keyframes pop {
     from { transform: translateY(8px) scale(0.98); opacity: 0; }
   }
+
+  /* Telefon (Grenze wie MOBILE_MAX_WIDTH in src/mobile/mobile.ts): ganze Seite statt schwebender Karte. */
+  @media (max-width: 720px) {
+    .backdrop {
+      padding: 0;
+    }
+
+    .dialog {
+      max-width: none;
+      height: 100dvh;
+      max-height: 100dvh;
+      border: none;
+      border-radius: 0;
+      background: var(--surface-solid);
+    }
+
+    header {
+      padding-top: max(14px, env(safe-area-inset-top));
+    }
+
+    footer {
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+    }
+
+    .close {
+      width: 44px;
+      height: 44px;
+    }
+  }
 </style>

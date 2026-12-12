@@ -22,21 +22,14 @@
   import { formatNumber, t, uiLanguage, type MessageKey } from '../../i18n';
   import FavIcon from '../../ui/FavIcon.svelte';
   import { menu } from '../../ui/menu.svelte';
+  import { LIBRARY_FILTER_LABELS } from '../labels';
   import { editFavorite, favoriteMenu } from '../menus';
   import { app } from '../state.svelte';
 
   const CHUNK = 120;
   const DAY_MS = 24 * 60 * 60 * 1000;
 
-  const FILTER_LABELS: Record<LibraryFilter, MessageKey> = {
-    all: 'filterAll',
-    home: 'filterHome',
-    never: 'filterNever',
-    duplicate: 'filterDuplicate',
-    noIcon: 'filterNoIcon',
-    http: 'filterHttp',
-    archived: 'filterArchived'
-  };
+  const FILTER_LABELS = LIBRARY_FILTER_LABELS;
 
   const COLUMNS: { key: LibrarySortKey; label: MessageKey; numeric?: boolean }[] = [
     { key: 'name', label: 'colName' },

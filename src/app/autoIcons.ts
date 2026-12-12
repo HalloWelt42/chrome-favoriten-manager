@@ -6,7 +6,7 @@
 import { applyAutoIcon } from '../domain/library';
 import type { Favorite, IconChoice, IconOrigin } from '../domain/types';
 import { shrinkForStorage } from '../icons/imageOps';
-import { hasSiteAccess } from '../icons/permissions';
+import { hasSiteAccess, siteAccessAvailable } from '../icons/permissions';
 import { findBestIcon } from '../icons/resolver';
 import { assetStore, repository } from './services';
 
@@ -51,6 +51,8 @@ export class AutoIconQueue {
 
   /** Nimmt Favoriten auf; vorn stehende werden zuerst bearbeitet. force sucht auch bei vorhandenem Ergebnis. */
   enqueue(favorites: readonly Favorite[], force = false): void {
+    // Wo die Plattform keine fremden Seiten fragen kann (Webseite), kommen Icons nur über den Sync.
+    if (!siteAccessAvailable) return;
     for (const fav of favorites) {
       if (this.running.has(fav.id) || this.waiting.has(fav.id)) continue;
       if (fav.icon.mode !== 'auto') continue;

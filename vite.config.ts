@@ -55,7 +55,8 @@ export default defineConfig(({ mode }) => {
     base: './',
     plugins: [svelte(), extensionFiles(dev, e2e)],
     define: {
-      __DEV_BUILD__: JSON.stringify(dev)
+      __DEV_BUILD__: JSON.stringify(dev),
+      __WEB__: 'false'
     },
     build: {
       outDir: resolve(__dirname, dev ? 'dist-dev' : e2e ? '.test-daten/dist-e2e' : 'dist'),

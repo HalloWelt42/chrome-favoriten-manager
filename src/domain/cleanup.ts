@@ -148,10 +148,11 @@ export interface CleanupSummary {
   open: number;
 }
 
-export function cleanupSummary(lib: Library): CleanupSummary {
+/** canSearchIcons: false, wo keine Icon-Suche möglich ist (Webseite); dann entfällt der Vorschlag. */
+export function cleanupSummary(lib: Library, canSearchIcons = true): CleanupSummary {
   const duplicates = findDuplicates(lib).reduce((n, set) => n + set.favorites.length - 1, 0);
   const never = neverOpened(lib).length;
-  const icons = missingIcons(lib).length;
+  const icons = canSearchIcons ? missingIcons(lib).length : 0;
   const ipFavorites = ipOrigins(lib).reduce((n, o) => n + o.favorites.length, 0);
   const long = longNames(lib).length;
   const big = bigGroup(lib);

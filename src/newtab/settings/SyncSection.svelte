@@ -3,7 +3,8 @@
    * Sync: ohne Verbindung die Einladung zum Einrichten, mit Verbindung Zustand, Geräte und
    * Verwaltung. Löschen und Trennen fragen vorher und nennen die Folgen.
    */
-  import { sync, syncOrigin } from '../../app/services';
+  import { sync } from '../../app/services';
+  import { platform } from '../../platform';
   import { formatDateTime, formatNumber, t } from '../../i18n';
   import { errorCode, type SyncConnection } from '../../sync/service';
   import type { Pairing, ServerDevice, ServerUsage } from '../../sync/transport';
@@ -62,7 +63,7 @@
 
   async function allowAgain(): Promise<void> {
     if (!connection) return;
-    if (await chrome.permissions.request({ origins: [syncOrigin(connection.url)] })) void syncView.runNow();
+    if (await platform.syncAccess.request(connection.url)) void syncView.runNow();
   }
 
   function confirmRemove(device: ServerDevice): void {

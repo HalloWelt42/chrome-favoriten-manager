@@ -3,6 +3,7 @@
    * Suche über alle Favoriten; zugleich Adresszeile und Websuche.
    * Live-Suche filtert das Raster und zeigt die besten Treffer darunter.
    */
+  import { platform } from '../../platform';
   import { normalizeInputUrl } from '../../domain/urls';
   import { favoriteName } from '../../domain/views';
   import { t } from '../../i18n';
@@ -31,7 +32,8 @@
     const url = looksLikeUrl ? normalizeInputUrl(trimmed) : null;
     if (url) list.push({ kind: 'url', run: () => void (window.location.href = url) });
     for (const hit of hits) list.push({ kind: 'favorite', run: (e) => app.openFavorite(hit.favorite, e) });
-    list.push({ kind: 'web', run: () => void chrome.search.query({ text: trimmed, disposition: 'CURRENT_TAB' }) });
+    const search = platform.webSearch;
+    if (search) list.push({ kind: 'web', run: () => search(trimmed) });
     return list;
   });
 

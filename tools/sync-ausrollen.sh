@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
-# Rollt den Sync-Server (server/) auf das Gerät aus, das die private Wahrheit für "favgrid" nennt
-# (handbuch ziel). Nur ein sauberer, gepushter Stand von server/ geht hinaus. Die Daten auf dem Gerät
-# (daten/) bleiben unberührt; vorher wird die Datenbank gesichert.
+# Rollt den Sync-Server (server/) und die Webseite (dist-web) auf das Gerät aus, das die private
+# Wahrheit für "favgrid" nennt (handbuch ziel). Nur ein sauberer, gepushter Stand geht hinaus. Die
+# Daten auf dem Gerät (daten/) bleiben unberührt; vorher wird die Datenbank gesichert.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 command -v handbuch >/dev/null || { echo "Abbruch: das Werkzeug handbuch fehlt" >&2; exit 1; }
 
-if [ -n "$(git status --porcelain -- server)" ]; then
-  echo "Abbruch: server/ hat ungesicherte Änderungen" >&2; exit 1
+if [ -n "$(git status --porcelain)" ]; then
+  echo "Abbruch: es gibt ungesicherte Änderungen" >&2; exit 1
 fi
 git fetch -q origin
-if [ -n "$(git log origin/main..HEAD --oneline -- server)" ]; then
-  echo "Abbruch: server/ ist nicht gepusht" >&2; exit 1
+if [ -n "$(git log origin/main..HEAD --oneline)" ]; then
+  echo "Abbruch: der Stand ist nicht gepusht" >&2; exit 1
 fi
 (cd server && uv run -q pytest -q >/dev/null) || { echo "Abbruch: Tests des Servers schlagen fehl" >&2; exit 1; }
+npm run -s build:web >/dev/null || { echo "Abbruch: die Webseite lässt sich nicht bauen" >&2; exit 1; }
 
 rechner="$(handbuch ziel favgrid rechner)"
 wurzel="$(handbuch ziel favgrid wurzel)"
@@ -25,8 +26,9 @@ ssh "$rechner" "mkdir -p '$wurzel/daten' && chown 1000:1000 '$wurzel/daten' 2>/d
     mkdir -p '$wurzel/sicherungen' && sqlite3 '$wurzel/daten/favgrid-sync.sqlite3' \".backup '$wurzel/sicherungen/favgrid-sync-\$(date +%Y%m%d-%H%M%S).sqlite3'\" 2>/dev/null \
     || cp '$wurzel/daten/favgrid-sync.sqlite3' '$wurzel/sicherungen/favgrid-sync-\$(date +%Y%m%d-%H%M%S).sqlite3'; \
   fi"
-rsync -a --delete --exclude .venv --exclude daten --exclude sicherungen --exclude .env --exclude '__pycache__' --exclude '.*_cache' \
+rsync -a --delete --exclude .venv --exclude daten --exclude sicherungen --exclude web --exclude .env --exclude '__pycache__' --exclude '.*_cache' \
   server/ "$rechner:$wurzel/"
+rsync -a --delete dist-web/ "$rechner:$wurzel/web/"
 ssh "$rechner" "cd '$wurzel' && printf 'FAVGRID_BINDUNG=127.0.0.1\nFAVGRID_PORT_AUSSEN=%s\nFAVGRID_NAME=FavGrid Sync\n' '$port' > .env \
   && docker compose up -d --build --remove-orphans && docker image prune -f >/dev/null"
 

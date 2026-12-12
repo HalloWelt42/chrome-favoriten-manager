@@ -38,7 +38,8 @@ const isWebUrl = (url: string): boolean => /^https?:\/\//i.test(url);
 
 /** Ruft eine Adresse ab; aus Seiten heraus über den Service Worker (siehe oben). */
 export function fetchRemote(request: RemoteRequest, signal: AbortSignal): Promise<RemoteResponse | null> {
-  const inDocument = typeof document !== 'undefined';
+  // Auf der Webseite gibt es keinen Service Worker der Erweiterung; dort geht der Abruf direkt.
+  const inDocument = typeof document !== 'undefined' && !__WEB__;
   return inDocument && isWebUrl(request.url) ? viaServiceWorker(request, signal) : fetchDirect(request, signal);
 }
 

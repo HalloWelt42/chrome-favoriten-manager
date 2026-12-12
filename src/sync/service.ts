@@ -149,8 +149,9 @@ export class SyncService {
         await this.setStatus({ running: false, lastSuccess: this.now(), lastError: null, lastResult: { received, sent, imagesIn, imagesOut } });
         return 'done';
       } catch (error) {
-        const code = (error as { syncCode?: SyncErrorCode }).syncCode ?? errorCode(error);
-        console.warn('[FavGrid] Sync', error);
+        // Auch null und andere Nicht-Fehler kommen hier an (etwa abgebrochene Anfragen der Datenbank).
+        const code = (error as { syncCode?: SyncErrorCode } | null)?.syncCode ?? errorCode(error);
+        console.warn('[FavGrid] Sync', error, error instanceof Error ? error.stack : '');
         await this.setStatus({ running: false, lastError: { code, detail: error instanceof Error ? error.message : String(error), at: this.now() } });
         return 'failed';
       }

@@ -58,3 +58,4 @@ dist-dev/
 .test-daten/
 .claude/
 /store/
+dist-web/

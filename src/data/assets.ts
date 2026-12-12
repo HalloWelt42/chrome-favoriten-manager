@@ -6,9 +6,15 @@
 import type { AssetRef } from '../domain/types';
 import { idbDelete, idbGet, idbGetAllKeys, idbPut, STORES } from './idb';
 
+/**
+ * Bilder liegen als rohe Bytes in der Datenbank: Blobs lassen sich in WebKit im privaten
+ * Modus nicht speichern. Ältere Einträge mit blob werden weiter gelesen.
+ */
 interface AssetRecord {
   ref: AssetRef;
-  blob: Blob;
+  bytes?: ArrayBuffer;
+  /** Ältere Form bis 4.4. */
+  blob?: Blob;
   type: string;
   size: number;
   createdAt: number;
@@ -65,7 +71,7 @@ export class IndexedDbAssetStore implements AssetStore {
     // beim Aufräumen auch ein erneut gewähltes, zwischenzeitlich unbenutztes Bild.
     const record: AssetRecord = existing
       ? { ...existing, createdAt: Date.now() }
-      : { ref, blob: new Blob([buffer], { type: blob.type }), type: blob.type, size: buffer.byteLength, createdAt: Date.now() };
+      : { ref, bytes: buffer, type: blob.type, size: buffer.byteLength, createdAt: Date.now() };
     await idbPut(STORES.assets, record);
     return ref;
   }
@@ -77,7 +83,8 @@ export class IndexedDbAssetStore implements AssetStore {
 
   async get(ref: AssetRef): Promise<Blob | null> {
     const record = await idbGet<AssetRecord>(STORES.assets, ref);
-    return record?.blob ?? null;
+    if (!record) return null;
+    return record.bytes ? new Blob([record.bytes], { type: record.type }) : (record.blob ?? null);
   }
 
   async has(ref: AssetRef): Promise<boolean> {

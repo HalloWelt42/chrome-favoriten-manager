@@ -10,10 +10,17 @@
   import SnapshotsDialog from '../dialogs/SnapshotsDialog.svelte';
   import TrashDialog from '../dialogs/TrashDialog.svelte';
   import SyncSetupDialog from '../dialogs/SyncSetupDialog.svelte';
-  import { app } from '../state.svelte';
+  import { app, type Dialog } from '../state.svelte';
+
+  interface Props {
+    /** Arten, die der Aufrufer selbst zeigt (das Telefon bearbeitet Favoriten als eigene Seite). */
+    exclude?: Dialog['kind'][];
+  }
+
+  let { exclude = [] }: Props = $props();
 </script>
 
-{#if app.dialog}
+{#if app.dialog && !exclude.includes(app.dialog.kind)}
   {@const d = app.dialog}
   {#key d}
     {#if d.kind === 'favorite'}

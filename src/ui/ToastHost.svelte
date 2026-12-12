@@ -36,7 +36,8 @@
   .toasts {
     position: fixed;
     left: 50%;
-    bottom: 28px;
+    /* Das Telefon hebt die Meldungen über seine Leiste unten. */
+    bottom: var(--toast-bottom, 28px);
     z-index: 200;
     display: flex;
     flex-direction: column;

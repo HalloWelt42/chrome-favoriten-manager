@@ -4,8 +4,9 @@
    * vor dem Ersetzen entsteht automatisch ein Sicherungsstand.
    */
   import * as commands from '../../app/commands';
-  import { appVersion, assetStore, repository } from '../../app/services';
-  import { createBackup, ImportError, parseImportFile, parseUrlList, planMerge, type ImportCandidate } from '../../data/backup';
+  import { assetStore, repository } from '../../app/services';
+  import { saveBackupFile } from '../backup';
+  import { ImportError, parseImportFile, parseUrlList, planMerge, type ImportCandidate } from '../../data/backup';
   import { EXPORT_FORMATS, exportLibrary, type ExportFormat } from '../../data/exporters';
   import { formatNumber, t, type MessageKey } from '../../i18n';
   import Button from '../../ui/Button.svelte';
@@ -38,17 +39,8 @@
 
   async function saveBackup(): Promise<void> {
     busy = true;
-    try {
-      await app.commitSettings();
-      const backup = await createBackup(await repository.load(), assetStore, appVersion());
-      downloadText(JSON.stringify(backup), `favgrid-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
-      toasts.show(t('toastBackupSaved'));
-    } catch (error) {
-      console.warn('[FavGrid]', error);
-      toasts.error(t('errorGeneric'));
-    } finally {
-      busy = false;
-    }
+    await saveBackupFile();
+    busy = false;
   }
 
   async function onFile(event: Event): Promise<void> {

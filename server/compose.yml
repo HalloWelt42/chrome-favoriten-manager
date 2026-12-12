@@ -7,7 +7,10 @@ services:
       - "${FAVGRID_BINDUNG:-127.0.0.1}:${FAVGRID_PORT_AUSSEN:-8443}:8443"
     volumes:
       - ./daten:/daten
+      # Webseite (npm run build:web, Inhalt von dist-web); ohne index.html dort bleibt sie aus.
+      - ./web:/web:ro
     environment:
       FAVGRID_NAME: ${FAVGRID_NAME:-FavGrid Sync}
+      FAVGRID_WEB: /web
       FAVGRID_TRESOR_MAX_MB: ${FAVGRID_TRESOR_MAX_MB:-100}
     restart: unless-stopped

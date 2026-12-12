@@ -3,7 +3,7 @@
  * dieselben Schlüssel haben). Im Betrieb liest chrome.i18n die daraus erzeugten
  * _locales-Dateien; ohne Erweiterungsumgebung (Tests) gilt der deutsche Text.
  */
-import { de } from './messages';
+import { de, en } from './messages';
 
 export type MessageKey = keyof typeof de;
 
@@ -14,11 +14,18 @@ function substitute(text: string, subs: string[]): string {
 export function t(key: MessageKey, ...subs: (string | number)[]): string {
   const values = subs.map(String);
   const fromBrowser = typeof chrome !== 'undefined' && chrome.i18n?.getMessage ? chrome.i18n.getMessage(key, values) : '';
-  return fromBrowser || substitute(de[key], values);
+  return fromBrowser || substitute(table()[key], values);
 }
 
 export function uiLanguage(): string {
-  return typeof chrome !== 'undefined' && chrome.i18n?.getUILanguage ? chrome.i18n.getUILanguage() : 'de';
+  if (typeof chrome !== 'undefined' && chrome.i18n?.getUILanguage) return chrome.i18n.getUILanguage();
+  // Webseite: Sprache des Browsers; Tests laufen deutsch.
+  return __WEB__ && typeof navigator !== 'undefined' ? navigator.language : 'de';
+}
+
+/** Texte ohne Erweiterungsumgebung: Deutsch, sonst Englisch. */
+function table(): Record<MessageKey, string> {
+  return uiLanguage().toLowerCase().startsWith('de') ? de : en;
 }
 
 export function formatDateTime(timestamp: number): string {

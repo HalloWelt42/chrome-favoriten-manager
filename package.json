@@ -9,7 +9,9 @@
     "test": "vitest run",
     "e2e": "vite build --mode e2e && vite build --mode production && node tools/e2e/smoke.mjs && node tools/e2e/icons.mjs && node tools/e2e/flows.mjs",
     "pack": "vite build --mode production && node tools/pack.mjs",
-    "altdaten": "node tools/altdaten-auslesen.mjs"
+    "altdaten": "node tools/altdaten-auslesen.mjs",
+    "build:web": "vite build --config vite.web.config.ts",
+    "dev:web": "vite build --config vite.web.config.ts --watch"
   },
   "devDependencies": {
     "@fontsource/barlow": "^5.3.0",

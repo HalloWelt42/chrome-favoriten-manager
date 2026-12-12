@@ -2,6 +2,13 @@
   import { t } from '../i18n';
   import Segmented from '../ui/Segmented.svelte';
   import { CRYPTO, KOFI_URL, type CryptoOption } from './config';
+  import Background from '../newtab/components/Background.svelte';
+  import { useAppearance } from '../newtab/appearance.svelte';
+  import { app } from '../newtab/state.svelte';
+
+  // Eigener Hintergrund und eigene Farben wie im Neuen Tab, damit das Glas der Karte wirkt.
+  void app.load();
+  useAppearance();
 
   let selected = $state<CryptoOption['id']>('btc');
   let copied = $state(false);
@@ -16,6 +23,7 @@
   }
 </script>
 
+{#if app.library}<Background />{/if}
 <main class="donate">
   <header>
     <img src="../assets/icons/icon-128.png" alt="" />
@@ -62,7 +70,10 @@
     margin: 24px;
     padding: 28px;
     border-radius: var(--radius-l);
-    background: var(--surface-solid);
+    position: relative;
+    z-index: 1;
+    background: var(--panel);
+    backdrop-filter: var(--glass-panel);
     border: 1px solid var(--line);
     box-shadow: var(--shadow);
   }

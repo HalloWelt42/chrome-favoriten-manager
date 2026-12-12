@@ -4,7 +4,8 @@
    * Abgleich. Nichts verlässt das Gerät vor der Zustimmung im dritten Schritt. Beim Beitreten
    * wird das Gerät im zweiten Schritt gekoppelt; wer danach abbricht, meldet es wieder ab.
    */
-  import { sync, syncOrigin } from '../../app/services';
+  import { sync } from '../../app/services';
+  import { platform } from '../../platform';
   import { libraryRefs } from '../../data/snapshots';
   import { formatNumber, t } from '../../i18n';
   import { errorCode, type PendingJoin } from '../../sync/service';
@@ -104,7 +105,7 @@
     if (!url) return;
     error = '';
     // Zuerst und direkt im Klick: der Browser verlangt eine Nutzerhandlung für die Freigabe.
-    const granted = await chrome.permissions.request({ origins: [syncOrigin(url)] });
+    const granted = await platform.syncAccess.request(url);
     if (!granted) {
       error = t('syncPermissionDenied');
       return;

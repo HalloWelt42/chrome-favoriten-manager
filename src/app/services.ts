@@ -1,12 +1,12 @@
-/** Verdrahtung der Dienste für alle Teile der Erweiterung (Seiten und Service Worker). */
+/** Verdrahtung der Dienste für alle Teile der Oberfläche (Erweiterung mit Service Worker, Webseite). */
 import { assetStore } from '../data/assets';
-import { chromeLocalStore } from '../data/keyValue';
 import { idbSnapshotService, LibraryRepository } from '../data/repository';
 import { t } from '../i18n';
+import { platform } from '../platform';
 import { SyncService } from '../sync/service';
 
 export const repository = new LibraryRepository({
-  kv: chromeLocalStore,
+  kv: platform.kv,
   assets: assetStore,
   snapshots: idbSnapshotService,
   defaultGroupName: () => t('defaultGroupName')
@@ -14,20 +14,14 @@ export const repository = new LibraryRepository({
 
 export { assetStore };
 
-/** Sync dieses Geräts; die Adresse braucht die Host-Berechtigung (optional, zur Laufzeit erfragt). */
+/** Sync dieses Geräts; die Plattform sagt, ob die Adresse des Servers erreichbar sein darf. */
 export const sync = new SyncService({
-  kv: chromeLocalStore,
+  kv: platform.kv,
   assets: assetStore,
   library: { read: () => repository.readWithSync(), merge: (fn, options) => repository.mergeRemote(fn, options) },
-  hasAccess: (url) => chrome.permissions.contains({ origins: [syncOrigin(url)] })
+  hasAccess: (url) => platform.syncAccess.has(url)
 });
 
-/** Muster der Host-Berechtigung für eine Sync-Adresse. */
-export function syncOrigin(url: string): string {
-  return `${new URL(url).origin}/*`;
-}
-
 export function appVersion(): string {
-  const manifest = chrome.runtime.getManifest();
-  return manifest.version_name ?? manifest.version;
+  return platform.appVersion();
 }

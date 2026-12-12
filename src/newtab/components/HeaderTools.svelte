@@ -4,11 +4,11 @@
    * per Tipp) und Schrift kleiner/größer. Alles wirkt sofort und bleibt gespeichert.
    */
   import { SORT_MODES, THEME_MODES, UI_SCALES } from '../../domain/settingsSpec';
-  import type { SortMode, ThemeMode } from '../../domain/types';
-  import { t, type MessageKey } from '../../i18n';
+  import { t } from '../../i18n';
   import { menu } from '../../ui/menu.svelte';
   import { app } from '../state.svelte';
   import { syncView } from '../syncState.svelte';
+  import { SORT_LABELS as SORT_LABELS_ALL, THEME_LABELS } from '../labels';
 
   syncView.start();
 
@@ -17,20 +17,8 @@
     app.settingsOpen = true;
   }
 
-  const SORT_LABELS: Record<SortMode, MessageKey> = {
-    manual: 'sortManual',
-    'name-asc': 'sortNameAsc',
-    'name-desc': 'sortNameDesc',
-    'date-desc': 'sortNewest',
-    'date-asc': 'sortOldest',
-    'visits-desc': 'sortVisits'
-  };
-
-  const THEME: Record<ThemeMode, { icon: string; label: MessageKey }> = {
-    dark: { icon: 'fa-solid fa-moon', label: 'themeDark' },
-    light: { icon: 'fa-solid fa-sun', label: 'themeLight' },
-    system: { icon: 'fa-solid fa-circle-half-stroke', label: 'themeSystem' }
-  };
+  const SORT_LABELS = SORT_LABELS_ALL;
+  const THEME = THEME_LABELS;
 
   const theme = $derived(app.settings.theme);
   const nextTheme = $derived(THEME_MODES[(THEME_MODES.indexOf(theme) + 1) % THEME_MODES.length]!);

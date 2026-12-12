@@ -121,3 +121,21 @@ def test_fehlversuche_sperren(cfg: Config) -> None:
         for _ in range(3):
             assert c.post("/v1/geraete", json={"code": "FALSCH12", "geraet": {"name": "x"}}).status_code == 404
         assert c.post("/v1/geraete", json={"code": "FALSCH12", "geraet": {"name": "x"}}).status_code == 429
+
+
+def test_webseite_mit_schutzkoepfen(cfg: Config, tmp_path: Path) -> None:
+    web = tmp_path / "web"
+    (web / "assets").mkdir(parents=True)
+    (web / "index.html").write_text("<!doctype html><title>FavGrid</title>")
+    (web / "assets" / "index-abc123.js").write_text("1")
+    with TestClient(erstelle_app(replace(cfg, web=web))) as c:
+        seite = c.get("/")
+        assert seite.status_code == 200 and "FavGrid" in seite.text
+        assert "frame-ancestors 'none'" in seite.headers["content-security-policy"]
+        assert seite.headers["cache-control"] == "no-cache"
+        assert c.get("/irgendwo/tief").text == seite.text
+        skript = c.get("/assets/index-abc123.js")
+        assert "immutable" in skript.headers["cache-control"]
+        assert c.get("/v1/gibt-es-nicht").status_code == 404
+        assert c.get("/v1/info").status_code == 200
+        assert c.get("/../../etc/passwd").text == seite.text
