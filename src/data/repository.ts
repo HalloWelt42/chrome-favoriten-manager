@@ -78,6 +78,8 @@ export type LibraryListener = (library: Library) => void;
 export class LibraryRepository {
   private readonly now: () => number;
   private readonly lock: LockRunner;
+  /** Rohzustand des älteren Schemas ist in diesem Kontext schon gesichert. */
+  private upgradeSaved = false;
 
   constructor(private readonly options: RepositoryOptions) {
     this.now = options.now ?? Date.now;
@@ -93,15 +95,31 @@ export class LibraryRepository {
 
   /** Nur unter der Sperre aufrufen (Web Locks sind nicht wiedereintrittsfähig). */
   private async loadLocked(): Promise<Library> {
-    const stored = await this.options.kv.get([LIBRARY_KEY]);
+    return (await this.readLocked()).library;
+  }
+
+  /**
+   * Liest Bibliothek und Sync-Zustand in einem Zug. Liegt die Bibliothek beschädigt oder in
+   * einem älteren Schema vor, wird ihr Rohzustand gesichert, bevor sie je überschrieben wird.
+   */
+  private async readLocked(): Promise<{ library: Library; sync: SyncState }> {
+    const stored = await this.options.kv.get([LIBRARY_KEY, SYNC_KEY]);
+    const sync = normalizeSyncState(stored[SYNC_KEY], newId);
     const raw = stored[LIBRARY_KEY];
     if (raw !== undefined) {
-      // Beschädigter Inhalt wird vor dem reparierten Überschreiben roh gesichert.
       if (!isObj(raw) || !Array.isArray(raw.favorites) || !Array.isArray(raw.groups)) {
-        await this.options.snapshots.create('damaged', { kind: 'legacy', data: raw });
+        await this.options.snapshots.create('damaged', { kind: 'stored', data: raw });
+      } else if (raw.schemaVersion !== SCHEMA_VERSION && !this.upgradeSaved) {
+        await this.options.snapshots.create('migration', { kind: 'stored', data: raw });
+        this.upgradeSaved = true;
       }
-      return this.normalize(raw);
+      return { library: this.normalize(raw), sync };
     }
+    return { library: await this.createLocked(), sync };
+  }
+
+  /** Erster Start: Altdaten übernehmen (vorher roh sichern) oder leer beginnen. */
+  private async createLocked(): Promise<Library> {
     const legacy = (await this.options.kv.get(LEGACY_KEYS)) as LegacyData;
     let library: Library;
     if (hasLegacyData(legacy)) {
@@ -120,9 +138,7 @@ export class LibraryRepository {
    */
   async mutate<T>(fn: (draft: Library) => T, options: MutateOptions = {}): Promise<{ result: T; library: Library }> {
     return this.lock(async () => {
-      await this.snapshotBeforeUpgrade();
-      const current = await this.loadLocked();
-      const sync = await this.loadSyncState();
+      const { library: current, sync } = await this.readLocked();
       await this.snapshotIfDue(current, options);
       const draft = structuredClone(current);
       const result = fn(draft);
@@ -142,22 +158,6 @@ export class LibraryRepository {
       { snapshot: reason }
     );
     return library;
-  }
-
-  /**
-   * Schreibt die erste Änderung eine Bibliothek aus einem älteren Schema, wird vorher ihr
-   * Rohzustand gesichert. So bleibt der Weg zurück offen, falls die Übernahme etwas übersieht.
-   */
-  private async snapshotBeforeUpgrade(): Promise<void> {
-    const raw = (await this.options.kv.get([LIBRARY_KEY]))[LIBRARY_KEY];
-    if (!isObj(raw) || raw.schemaVersion === SCHEMA_VERSION) return;
-    await this.options.snapshots.create('migration', { kind: 'library', library: raw as unknown as Library });
-  }
-
-  /** Sync-Zustand dieses Geräts; beim ersten Mal entsteht er mit neuer Gerätekennung. */
-  private async loadSyncState(): Promise<SyncState> {
-    const stored = await this.options.kv.get([SYNC_KEY]);
-    return normalizeSyncState(stored[SYNC_KEY], newId);
   }
 
   /** Führt fn unter derselben Sperre aus wie alle Änderungen (z. B. das Aufräumen). */

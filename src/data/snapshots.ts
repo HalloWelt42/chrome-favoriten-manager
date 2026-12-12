@@ -6,6 +6,7 @@
 import { newId } from '../domain/ids';
 import type { AssetRef, Library } from '../domain/types';
 import { idbDelete, idbGet, idbGetAll, idbPut, STORES } from './idb';
+import { normalizeLibrary } from './normalize';
 
 export type SnapshotReason =
   | 'auto'          // regelmäßig bei Änderungen
@@ -18,7 +19,17 @@ export type SnapshotReason =
   | 'before-reset'
   | 'manual';
 
-export type SnapshotPayload = { kind: 'library'; library: Library } | { kind: 'legacy'; data: unknown };
+/**
+ * Inhalt eines Sicherungsstands:
+ * - library: geprüfte Bibliothek im aktuellen Schema
+ * - stored: gespeicherte Bibliothek, wie sie lag (älteres Schema oder beschädigt); beim
+ *   Zurückholen geht sie durch normalizeLibrary
+ * - legacy: Daten der Fassungen vor FavGrid 4, beim Zurückholen durch convertLegacy
+ */
+export type SnapshotPayload =
+  | { kind: 'library'; library: Library }
+  | { kind: 'stored'; data: unknown }
+  | { kind: 'legacy'; data: unknown };
 
 export interface SnapshotInfo {
   id: string;
@@ -78,7 +89,8 @@ export { libraryRefs };
 export async function createSnapshot(reason: SnapshotReason, payload: SnapshotPayload, now = Date.now()): Promise<SnapshotInfo> {
   const json = JSON.stringify(payload);
   const data = await gzip(json);
-  const library = payload.kind === 'library' ? payload.library : null;
+  // Rohbestand nur zum Zählen und für die Bildverweise prüfen; gespeichert wird er unverändert.
+  const library = payload.kind === 'library' ? payload.library : payload.kind === 'stored' ? normalizeLibrary(payload.data, '?', now) : null;
   const legacy = payload.kind === 'legacy' && typeof payload.data === 'object' && payload.data !== null
     ? (payload.data as { favorites?: unknown[]; groups?: unknown[] })
     : null;

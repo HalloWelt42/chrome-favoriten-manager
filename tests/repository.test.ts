@@ -221,3 +221,12 @@ describe('Übernahme in ein neues Schema', () => {
     expect(snapshots.created.filter((r) => r === 'migration')).toHaveLength(1);
   });
 });
+
+describe('Sicherung eines Rohbestands', () => {
+  it('nimmt auch unvollständige ältere Bibliotheken an und gibt sie unverändert zurück', async () => {
+    const raw = { schemaVersion: 4, favorites: [{ id: 'a', url: 'https://a.de/', groupId: 'g', position: 3 }] };
+    const info = await createSnapshot('migration', { kind: 'stored', data: raw });
+    expect(info.favoriteCount).toBe(1);
+    expect(await readSnapshot(info.id)).toEqual({ kind: 'stored', data: raw });
+  });
+});

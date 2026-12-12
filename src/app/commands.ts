@@ -148,7 +148,12 @@ export async function replaceFromBackup(candidate: Extract<ImportCandidate, { ki
 export async function restoreSnapshot(id: string): Promise<Library | null> {
   const payload = await readSnapshot(id);
   if (!payload) return null;
-  const next = payload.kind === 'library' ? payload.library : await convertLegacy(payload.data as never, assetStore, t('defaultGroupName'));
+  const next =
+    payload.kind === 'library'
+      ? payload.library
+      : payload.kind === 'stored'
+        ? payload.data
+        : await convertLegacy(payload.data as never, assetStore, t('defaultGroupName'));
   return repository.replace(next, 'before-restore');
 }
 
