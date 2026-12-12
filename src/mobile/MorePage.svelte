@@ -85,16 +85,22 @@
           <b>{syncView.connection ? hostOf(syncView.connection.url) : t('sectionSync')}</b>
           <small>{t('syncE2eTitle')} · {syncView.lamp === 'waiting' ? relativeTime(syncView.status.lastSuccess, syncView.now) : syncView.shortLabel} · {t('favoritesCount', formatNumber(total))}</small>
         </span>
-        <button type="button" class="now" data-action="sync-now" disabled={running} title={t('syncNowTitle')} onclick={syncNow}>
-          <i class="fa-solid fa-rotate" class:fa-spin={running} aria-hidden="true"></i>{t('syncNow')}
-        </button>
+        {#if syncView.connection}
+          <button type="button" class="now" data-action="sync-now" disabled={running} title={t('syncNowTitle')} onclick={syncNow}>
+            <i class="fa-solid fa-rotate" class:fa-spin={running} aria-hidden="true"></i>{t('syncNow')}
+          </button>
+        {/if}
       </div>
-      {#if syncView.review}
-        <Row icon="fa-solid fa-inbox" label={t('reviewOpen', formatNumber(syncView.waiting))} notice chevron onclick={() => (app.dialog = { kind: 'syncReview' })} />
+      {#if syncView.connection}
+        {#if syncView.review}
+          <Row icon="fa-solid fa-inbox" label={t('reviewOpen', formatNumber(syncView.waiting))} notice chevron onclick={() => (app.dialog = { kind: 'syncReview' })} />
+        {/if}
+        <Row icon="fa-solid fa-mobile-screen" label={t('mobileDevices')} chevron onclick={() => (mobile.page = 'sync')} />
+        <Row icon="fa-solid fa-key" label={t('syncChangeKey')} chevron onclick={() => (mobile.page = 'sync')} />
+        <Row icon="fa-solid fa-link-slash" label={t('mobileDisconnect')} onclick={confirmDisconnect} />
+      {:else}
+        <Row icon="fa-solid fa-rotate" label={t('syncSetup')} chevron onclick={() => (app.dialog = { kind: 'syncSetup' })} />
       {/if}
-      <Row icon="fa-solid fa-mobile-screen" label={t('mobileDevices')} chevron onclick={() => (mobile.page = 'sync')} />
-      <Row icon="fa-solid fa-key" label={t('syncChangeKey')} chevron onclick={() => (mobile.page = 'sync')} />
-      <Row icon="fa-solid fa-link-slash" label={t('mobileDisconnect')} onclick={confirmDisconnect} />
     </section>
 
     <h3>{t('mobileFavorites')}</h3>

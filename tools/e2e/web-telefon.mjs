@@ -1,6 +1,7 @@
 /**
  * Prüft die Telefon-Oberfläche der Webseite in der Engine des iPhones (WebKit, iPhone-Maße,
- * Touch): Beitritt mit Kopplungscode, Raster, Gruppenblatt, langes Drücken, Suche, Mehr.
+ * Touch): Start ohne Tresor, Beitritt mit Kopplungscode über die Einrichtung, Raster, Gruppenblatt,
+ * langes Drücken, Suche, Mehr.
  * Bilder landen in .test-daten/bilder/telefon.
  *
  * Aufruf: FAVGRID_WEB=http://127.0.0.1:41030 node tools/e2e/web-telefon.mjs
@@ -10,7 +11,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { devices, webkit } from 'playwright-core';
 import { TEST_DIR } from './browser.mjs';
-import { pairingCode, PASSPHRASE } from './web-tresor.mjs';
+import { joinWeb } from './web-tresor.mjs';
 
 const WEB = process.env.FAVGRID_WEB ?? 'http://127.0.0.1:41030';
 const SHOTS = join(TEST_DIR, 'bilder', 'telefon');
@@ -33,10 +34,11 @@ const step = (text) => console.log(`- ${text}`);
 
 try {
   await page.goto(WEB);
-  await page.locator('#join-code').fill(await pairingCode());
-  await page.locator('#join-secret').fill(PASSPHRASE);
-  await page.locator('#join-device').fill('iPhone · Prüfung');
-  await page.locator('button[type="submit"]').click();
+  await page.waitForSelector('[data-tab="more"]');
+  step('Start ohne Tresor: Oberfläche sofort da');
+  await shot('00-ohne-tresor');
+  await joinWeb(page, 'iPhone · Prüfung', { phone: true });
+  await page.locator('[data-tab="start"]').click();
   await page.waitForSelector('.frame .tile', { timeout: 60000 });
   step(`Beitritt, ${await page.locator('.frame .tile').count()} Kacheln gezeichnet`);
   // Große Gruppen laden beim Rollen nach.

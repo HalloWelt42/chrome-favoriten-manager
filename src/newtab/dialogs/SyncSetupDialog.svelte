@@ -7,7 +7,7 @@
   import { sync } from '../../app/services';
   import { platform } from '../../platform';
   import { libraryRefs } from '../../data/snapshots';
-  import { formatNumber, t } from '../../i18n';
+  import { formatNumber, t, uiLanguage } from '../../i18n';
   import { errorCode, type PendingJoin } from '../../sync/service';
   import { normalizeServerUrl, type ServerInfo } from '../../sync/transport';
   import { createVault, type NewVault } from '../../sync/vault';
@@ -30,7 +30,7 @@
 
   let step = $state<Step>('way');
   let mode = $state<'new' | 'join'>('new');
-  let urlInput = $state('');
+  let urlInput = $state(platform.syncServer ?? '');
   let deviceName = $state(defaultDeviceName());
   let probe = $state<{ state: 'idle' | 'checking' | 'ok' | 'bad' | 'https'; info?: ServerInfo; seconds?: number }>({ state: 'idle' });
   let busy = $state(false);
@@ -210,21 +210,23 @@
         <label class="label" for="sync-url">{t('syncServerUrl')}</label>
         <div class="url">
           <i class="fa-solid fa-lock" aria-hidden="true"></i>
-          <input id="sync-url" class="input" type="url" placeholder="https://" bind:value={urlInput} data-autofocus spellcheck="false" autocomplete="url" />
+          <input id="sync-url" class="input" type="url" placeholder="https://" bind:value={urlInput} readonly={!!platform.syncServer} data-autofocus={!platform.syncServer || undefined} spellcheck="false" autocomplete="url" />
           <span class="probe {probe.state}">
             {#if probe.state === 'checking'}{t('syncServerChecking')}
-            {:else if probe.state === 'ok'}<i class="fa-solid fa-circle" aria-hidden="true"></i>{t('syncServerOk', probe.info?.protokoll ?? 1, (probe.seconds ?? 0).toFixed(2))}
+            {:else if probe.state === 'ok'}<i class="fa-solid fa-circle" aria-hidden="true"></i>{t('syncServerOk', probe.info?.protokoll ?? 1, (probe.seconds ?? 0).toLocaleString(uiLanguage(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
             {:else if probe.state === 'bad'}<i class="fa-solid fa-circle" aria-hidden="true"></i>{t('syncServerBad')}
             {:else if probe.state === 'https'}{t('syncServerNeedHttps')}{/if}
           </span>
         </div>
         <label class="label" for="sync-device">{t('syncDeviceName')}</label>
         <input id="sync-device" class="input" type="text" maxlength="80" bind:value={deviceName} />
-        <a class="guide" href={SERVER_GUIDE} target="_blank" rel="noopener">
-          <i class="fa-solid fa-server" aria-hidden="true"></i>
-          <span><b>{t('syncNoServer')}</b> {t('syncWayServerText')}</span>
-          <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-        </a>
+        {#if !platform.syncServer}
+          <a class="guide" href={SERVER_GUIDE} target="_blank" rel="noopener">
+            <i class="fa-solid fa-server" aria-hidden="true"></i>
+            <span><b>{t('syncNoServer')}</b> {t('syncWayServerText')}</span>
+            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+          </a>
+        {/if}
       {:else if step === 'key' && mode === 'new'}
         <h3>{t('syncKeyTitle')}</h3>
         <p class="lead">{t('syncKeyText')}</p>
@@ -660,6 +662,21 @@
     .steps {
       flex-direction: row;
       flex-wrap: wrap;
+    }
+
+    /* Schmal: die Erreichbarkeit unter die Adresse, damit die Adresse ganz lesbar bleibt. */
+    .url:has(> .probe) {
+      flex-wrap: wrap;
+    }
+
+    .url:has(> .probe) .input {
+      flex-basis: calc(100% - 44px);
+    }
+
+    .url > .probe {
+      flex-basis: 100%;
+      padding-left: 28px;
+      white-space: normal;
     }
   }
 </style>

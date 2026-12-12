@@ -21,6 +21,48 @@ export async function pairingCode() {
   return (await r.json()).code;
 }
 
+/**
+ * Webseite mit dem Testtresor verbinden, über die Einrichtung wie ein Mensch: am Telefon unter
+ * Mehr, sonst über die Sync-Lampe; dann "Mit Code verbinden", Code und Passphrase, Zustimmung.
+ */
+export async function joinWeb(page, name, { phone = false } = {}) {
+  await openSyncSetup(page, { phone });
+  await page.locator('.wizard [data-mode="join"]').click();
+  await page.waitForSelector('.probe.ok', { timeout: 10000 });
+  await page.locator('#sync-device').fill(name);
+  await page.locator('.wizard footer button', { hasText: 'Weiter' }).click();
+  await page.locator('#sync-code').fill(await pairingCode());
+  await page.locator('#sync-secret').fill(PASSPHRASE);
+  await page.locator('.wizard footer button', { hasText: 'Weiter' }).click();
+  await page.locator('[data-consent]').check();
+  await page.locator('.wizard footer button', { hasText: 'Sync starten' }).click();
+  await page.waitForSelector('[data-sync-done]', { timeout: 120000 });
+  await closeDialogs(page);
+  // Die Einstellungsleiste bleibt nach der Einrichtung offen; für die weiteren Schritte schließen.
+  if (await page.locator('aside.panel .close').count()) await page.locator('aside.panel .close').click();
+}
+
+/** Öffnet die Sync-Einrichtung der Webseite (gleiche Herkunft, Adresse steht fest). */
+export async function openSyncSetup(page, { phone = false } = {}) {
+  await closeDialogs(page);
+  if (phone) {
+    await page.locator('[data-tab="more"]').click();
+    await page.locator('button.row', { hasText: 'Sync einrichten' }).click();
+  } else {
+    await page.locator('.hint-bar button', { hasText: 'Nicht jetzt' }).click({ timeout: 1500 }).catch(() => undefined);
+    await page.locator('[data-action="sync"]').click();
+    await page.locator('.panel button', { hasText: 'Sync einrichten' }).click();
+  }
+  await page.waitForSelector('.wizard');
+}
+
+export async function closeDialogs(page) {
+  for (let i = 0; i < 4 && (await page.locator('.backdrop').count()) > 0; i++) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+  }
+}
+
 export async function createTestVault(server = SERVER) {
   const dev = await launch({ dist: join(TEST_DIR, 'dist-e2e'), profileName: 'profil-web-a' });
   try {

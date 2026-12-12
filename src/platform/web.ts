@@ -18,5 +18,6 @@ export const webPlatform: Platform = {
   siteAccess: null,
   // Die Seite spricht nur mit dem Server, der sie ausliefert (gleiche Herkunft).
   syncAccess: { has: async () => true, request: async () => true },
+  syncServer: typeof location !== 'undefined' ? location.origin : null,
   donate: null
 };

@@ -29,6 +29,8 @@ export interface Platform {
   readonly siteAccess: SiteAccess | null;
   /** Zugriff auf die Adresse eines Sync-Servers. */
   readonly syncAccess: { has(url: string): Promise<boolean>; request(url: string): Promise<boolean> };
+  /** Fester Sync-Server (Webseite: der Server, der sie ausliefert); null, wo man die Adresse selbst wählt. */
+  readonly syncServer: string | null;
   /** Seite "Unterstützen"; null, wo es sie nicht gibt. */
   readonly donate: (() => void) | null;
 }

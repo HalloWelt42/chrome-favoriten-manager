@@ -11,7 +11,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, devices, webkit } from 'playwright-core';
 import { findChromium, TEST_DIR } from './browser.mjs';
-import { createTestVault, pairingCode, PASSPHRASE } from './web-tresor.mjs';
+import { createTestVault, joinWeb } from './web-tresor.mjs';
 
 const WEB = process.env.FAVGRID_WEB ?? 'http://127.0.0.1:41030';
 const SHOTS = join(TEST_DIR, 'bilder', 'rueckfrage');
@@ -23,12 +23,10 @@ const check = (text, ok) => {
   if (!ok) failures.push(text);
 };
 
-async function joinVault(page, name) {
+async function joinVault(page, name, phone) {
   await page.goto(WEB);
-  await page.locator('#join-code').fill(await pairingCode());
-  await page.locator('#join-secret').fill(PASSPHRASE);
-  await page.locator('#join-device').fill(name);
-  await page.locator('button[type="submit"]').click();
+  await joinWeb(page, name, { phone });
+  if (phone) await page.locator('[data-tab="start"]').click();
   await page.waitForSelector('.tile', { timeout: 60000 });
 }
 
@@ -46,8 +44,8 @@ try {
   const d = await (await cr.newContext({ viewport: { width: 1400, height: 900 } })).newPage();
   watch(p, 'Telefon');
   watch(d, 'Webseite');
-  await joinVault(p, 'iPhone · Rückfrage');
-  await joinVault(d, 'Webseite · Rückfrage');
+  await joinVault(p, 'iPhone · Rückfrage', true);
+  await joinVault(d, 'Webseite · Rückfrage', false);
 
   // A: größte Gruppe (ohne Standard) in den Papierkorb und abgleichen.
   const pa = a.context.pages().find((x) => x.url().includes('newtab')) ?? (await a.context.newPage());
@@ -92,9 +90,11 @@ try {
   check('Telefon: nach Verwerfen ist die Gruppe noch da', groupsP.includes(group.name));
   await p.keyboard.press('Escape');
 
-  // D: abgleichen, Lampe im Kopf, Dialog, übernehmen.
+  // D: abgleichen (die Webseite holt oft schon selbst ab, dann öffnet die Lampe gleich die Rückfrage),
+  // Lampe im Kopf, Dialog, übernehmen.
   await d.locator('[data-action="sync"]').click();
-  await d.locator('.panel button', { hasText: 'Jetzt' }).first().click();
+  const opened = await d.waitForSelector('aside.panel button:has-text("Jetzt"), .dialog [role="tab"]', { timeout: 10000 });
+  if ((await opened.getAttribute('role')) !== 'tab') await opened.click();
   await d.keyboard.press('Escape');
   await d.waitForSelector('[data-action="sync"].waiting', { timeout: 20000 });
   check(`Webseite: Lampe zeigt "${(await d.locator('[data-action="sync"]').innerText()).trim()}"`, true);

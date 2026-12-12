@@ -59,5 +59,6 @@ export const extensionPlatform: Platform = {
     has: (url) => chrome.permissions.contains({ origins: [originPattern(url)] }),
     request: (url) => chrome.permissions.request({ origins: [originPattern(url)] })
   },
+  syncServer: null,
   donate: () => void chrome.tabs.create({ url: chrome.runtime.getURL('donate/index.html') })
 };
