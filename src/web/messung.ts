@@ -44,6 +44,7 @@ function send(anlass: string): void {
 }
 
 export function startMessung(): void {
+  if (!window.matchMedia('(display-mode: standalone)').matches) return;
   setTimeout(() => send('start'), 800);
   setTimeout(() => send('spaeter'), 4000);
   window.addEventListener('resize', () => send('groesse'));

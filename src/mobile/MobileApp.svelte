@@ -125,18 +125,19 @@
      Fluss der Seite, body ist so hoch wie der sichtbare Schirm (100dvh), die Wurzel füllt ihn; nicht fest (position:
      fixed, inset 0) über den Schirm gelegt. Kopf- und Fußhöhe, sichere Ränder und das Festhalten von html und body
      kommen weiter vom Rahmen (data-rahmen). */
-  /* Ohne Korrekturhöhen oben (Nutzer 12.12.2026): Mit der Statusleiste "default" beginnt die Web-App schon unter der
-     Statusleiste; der sichere Rand oben käme doppelt dazu. Kopf und alle Ebenen darüber (Blätter, Dialoge, Seiten)
-     rechnen darum ohne ihn, an dieser einen Stelle. */
+  /* Oben (Nutzer 12.12.2026): Mit der Statusleiste "default" beginnt die Web-App schon unter der Statusleiste, das
+     iPhone meldet trotzdem einen sicheren Rand (gemessen 51 bei 761 von 812); er käme doppelt dazu. Statt seiner
+     eine Einheit Luft (8 px) über dem Kopf, gemeldet über --rahmen-sicher-oben, damit Kopf und alle Ebenen darüber
+     (Blätter, Dialoge, Seiten) denselben Wert nehmen. */
   :global(:root:has([data-rahmen='app'])) {
     overflow: clip;
-    --rahmen-sicher-oben: 0px;
-    --rahmen-kopf-unten: var(--rahmen-kopf);
+    --rahmen-sicher-oben: 8px;
+    --rahmen-kopf-unten: calc(var(--rahmen-kopf) + var(--rahmen-sicher-oben));
   }
 
   .frame :global([data-rahmen='kopf']) {
-    height: var(--rahmen-kopf);
-    padding-top: 0;
+    height: var(--rahmen-kopf-unten);
+    padding-top: var(--rahmen-sicher-oben);
   }
 
   :global(:root:has([data-rahmen='app']) body) {
