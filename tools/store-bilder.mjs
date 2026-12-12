@@ -40,9 +40,7 @@ try {
   await shot('01-start-dunkel');
 
   await page.locator('.sidebar .entry.group', { hasText: 'Lesen' }).click();
-  await page.locator('[data-action="theme"]').click();
-  await shot('02-lesen-hell');
-  await page.locator('[data-action="theme"]').click();
+  await shot('02-lesen');
   await page.locator('.sidebar .entry.group', { hasText: 'Favoriten' }).click();
 
   await page.locator('[data-action="settings"]').click();
