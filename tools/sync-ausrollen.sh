@@ -21,10 +21,14 @@ wurzel="$(handbuch ziel favgrid wurzel)"
 port="$(handbuch ziel favgrid port:oberflaeche)"
 echo "Ziel: $rechner:$wurzel (Port $port am Gerät)"
 
+# Sicherung vor jedem Ausrollen, über die Backup-Schnittstelle von SQLite (nimmt die WAL-Datei mit; ein Kopieren der
+# Hauptdatei allein verlöre die jüngsten Änderungen). Den Zeitstempel hier bestimmen: im ssh-Befehl stünde $(date) in
+# einfachen Anführungszeichen und bliebe wörtlich stehen.
+sicherung="$wurzel/sicherungen/favgrid-sync-$(date +%Y%m%d-%H%M%S).sqlite3"
 ssh "$rechner" "mkdir -p '$wurzel/daten' && chown 1000:1000 '$wurzel/daten' 2>/dev/null || true; \
   if [ -f '$wurzel/daten/favgrid-sync.sqlite3' ]; then \
-    mkdir -p '$wurzel/sicherungen' && sqlite3 '$wurzel/daten/favgrid-sync.sqlite3' \".backup '$wurzel/sicherungen/favgrid-sync-\$(date +%Y%m%d-%H%M%S).sqlite3'\" 2>/dev/null \
-    || cp '$wurzel/daten/favgrid-sync.sqlite3' '$wurzel/sicherungen/favgrid-sync-\$(date +%Y%m%d-%H%M%S).sqlite3'; \
+    mkdir -p '$wurzel/sicherungen' && python3 -c \"import sqlite3, sys; q = sqlite3.connect(sys.argv[1]); z = sqlite3.connect(sys.argv[2]); q.backup(z); z.close()\" \
+      '$wurzel/daten/favgrid-sync.sqlite3' '$sicherung' || { echo 'Abbruch: Sicherung fehlgeschlagen' >&2; exit 1; }; \
   fi"
 rsync -a --delete --exclude .venv --exclude daten --exclude sicherungen --exclude web --exclude .env --exclude '__pycache__' --exclude '.*_cache' \
   server/ "$rechner:$wurzel/"
