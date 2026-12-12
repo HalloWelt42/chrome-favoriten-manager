@@ -61,7 +61,7 @@ export interface SyncStatus {
   running: boolean;
   lastSuccess: number;
   lastError: { code: SyncErrorCode; detail: string; at: number } | null;
-  lastResult: { received: number; held: number; sent: number; imagesIn: number; imagesOut: number } | null;
+  lastResult: { received: number; held: number; sent: number; imagesIn: number; imagesOut: number; imagesTooLarge?: number } | null;
 }
 
 export const IDLE_STATUS: SyncStatus = { running: false, lastSuccess: 0, lastError: null, lastResult: null };
@@ -177,8 +177,8 @@ export class SyncService {
           },
           await this.progress()
         );
-        const { received, held, sent, imagesIn, imagesOut } = result;
-        await this.setStatus({ running: false, lastSuccess: this.now(), lastError: null, lastResult: { received, held, sent, imagesIn, imagesOut } });
+        const { received, held, sent, imagesIn, imagesOut, imagesTooLarge } = result;
+        await this.setStatus({ running: false, lastSuccess: this.now(), lastError: null, lastResult: { received, held, sent, imagesIn, imagesOut, imagesTooLarge } });
         return 'done';
       } catch (error) {
         // Auch null und andere Nicht-Fehler kommen hier an (etwa abgebrochene Anfragen der Datenbank).

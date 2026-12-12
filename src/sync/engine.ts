@@ -15,7 +15,7 @@ import { applyChanges, collectChanges, type ChangeSet } from './merge';
 import { keepRemovedInTrash } from './removed';
 import { REVIEW_THRESHOLD, reviewOf, reviewSize, type SyncReview } from './review';
 import { createSyncState, type SyncState } from './state';
-import type { SyncTransport } from './transport';
+import { ServerError, type SyncTransport } from './transport';
 import { imageId, openImage, openJson, sealImage, sealJson, VaultError, type VaultKeys } from './vault';
 
 export const BLOCK_VERSION = 1;
@@ -41,6 +41,8 @@ export interface SyncProgress {
   pushed: Hlc | null;
   /** Fingerabdruck der zuletzt geprüften Bildverweise. */
   images: string;
+  /** Bilder, die der Server bei dieser Prüfung als zu groß abgelehnt hat; sie bleiben nur hier. */
+  imagesTooLarge?: number;
   /** Beim nächsten Abgleich den fremden Stand übernehmen statt zusammenzuführen. */
   adopt: boolean;
   /** Bis zu diesem Block hat jemand einem großen Schub zugestimmt. */
@@ -61,6 +63,8 @@ export interface RoundResult {
   sent: number;
   imagesIn: number;
   imagesOut: number;
+  /** Bilder über der Grenze des Servers: übersprungen statt den Abgleich abzubrechen. */
+  imagesTooLarge: number;
 }
 
 export interface RoundDeps {
@@ -233,15 +237,22 @@ async function imagesUp(deps: RoundDeps, progress: SyncProgress, library: Librar
   const ids = await idsFor(deps.keys, refs);
   const all = [...ids.keys()];
   let count = 0;
+  let tooLarge = 0;
   for (let i = 0; i < all.length; i += IMAGE_BATCH) {
     for (const id of await deps.transport.missingImages(all.slice(i, i + IMAGE_BATCH))) {
       const blob = await deps.assets.get(ids.get(id)!);
       if (!blob) continue;
-      await deps.transport.putImage(id, await sealImage(deps.keys, blob.type, new Uint8Array(await blob.arrayBuffer())));
-      count += 1;
+      try {
+        await deps.transport.putImage(id, await sealImage(deps.keys, blob.type, new Uint8Array(await blob.arrayBuffer())));
+        count += 1;
+      } catch (error) {
+        // Ein einzelnes zu großes Bild hält den Abgleich nicht auf; es bleibt auf diesem Gerät und wird genannt.
+        if (!(error instanceof ServerError && error.code === 'too-large')) throw error;
+        tooLarge += 1;
+      }
     }
   }
-  progress = { ...progress, images: signature };
+  progress = { ...progress, images: signature, imagesTooLarge: tooLarge };
   await deps.saveProgress(progress);
   return { progress, count };
 }
@@ -251,5 +262,13 @@ export async function syncRound(deps: RoundDeps, start: SyncProgress): Promise<R
   const imagesIn = await imagesDown(deps, (await deps.library.read()).library);
   const pushed = await push(deps, pulled.progress);
   const up = await imagesUp(deps, pushed.progress, (await deps.library.read()).library);
-  return { progress: up.progress, received: pulled.received, held: pulled.held, sent: pushed.sent, imagesIn, imagesOut: up.count };
+  return {
+    progress: up.progress,
+    received: pulled.received,
+    held: pulled.held,
+    sent: pushed.sent,
+    imagesIn,
+    imagesOut: up.count,
+    imagesTooLarge: up.progress.imagesTooLarge ?? 0
+  };
 }

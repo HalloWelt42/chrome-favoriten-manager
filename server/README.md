@@ -26,8 +26,8 @@ Alle Grenzen sind über Umgebungsvariablen einstellbar und unter `/v1/info` sich
 |---|---|---|
 | `FAVGRID_TRESOR_MAX_MB` | 1024 | Platz je Tresor (Blöcke und Bilder) |
 | `FAVGRID_BLOCK_MAX_MB` | 16 | größter einzelner Änderungsblock |
-| `FAVGRID_BILD_MAX_MB` | 4 | größtes einzelnes Bild |
-| `FAVGRID_ANFRAGEN_JE_MINUTE` | 600 | Anfragen je Adresse und Minute |
+| `FAVGRID_BILD_MAX_MB` | 16 | größtes einzelnes Bild; größere bleiben auf dem Gerät und werden in der Sync-Ansicht genannt |
+| `FAVGRID_ANFRAGEN_JE_MINUTE` | 600 | Tresor anlegen und Koppeln je Adresse und Minute (gekoppelte Geräte werden nicht gebremst) |
 | `FAVGRID_KOPPLUNG_MINUTEN` | 15 | Gültigkeit eines Kopplungscodes |
 | `FAVGRID_FEHLVERSUCHE_JE_STUNDE` | 20 | falsche Codes oder Schlüssel je Adresse, danach Sperre |
 | `FAVGRID_NAME` | FavGrid Sync | Name des Servers |

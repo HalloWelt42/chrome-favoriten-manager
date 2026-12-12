@@ -36,7 +36,7 @@ class Config:
             name=os.environ.get("FAVGRID_NAME", "FavGrid Sync"),
             tresor_max_bytes=_int("FAVGRID_TRESOR_MAX_MB", 1024) * MB,
             block_max_bytes=_int("FAVGRID_BLOCK_MAX_MB", 16) * MB,
-            bild_max_bytes=_int("FAVGRID_BILD_MAX_MB", 4) * MB,
+            bild_max_bytes=_int("FAVGRID_BILD_MAX_MB", 16) * MB,
             anfragen_je_minute=_int("FAVGRID_ANFRAGEN_JE_MINUTE", 600),
             kopplung_minuten=_int("FAVGRID_KOPPLUNG_MINUTEN", 15),
             fehlversuche_je_stunde=_int("FAVGRID_FEHLVERSUCHE_JE_STUNDE", 20),

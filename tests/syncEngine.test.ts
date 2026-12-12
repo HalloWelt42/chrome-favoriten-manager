@@ -4,7 +4,7 @@ import { memoryStore } from '../src/data/keyValue';
 import { LibraryRepository, type SnapshotService } from '../src/data/repository';
 import { addFavorite, purgeTrash, restoreFromTrash, trashFavorites, updateFavorite } from '../src/domain/library';
 import type { AssetRef } from '../src/domain/types';
-import type { SyncTransport } from '../src/sync/transport';
+import { ServerError, type SyncTransport } from '../src/sync/transport';
 import { SyncService } from '../src/sync/service';
 import { createVault, decodeHeader, encodeHeader, formatRecovery, openJson, parseRecovery, unlockVault, VaultError } from '../src/sync/vault';
 
@@ -12,6 +12,8 @@ import { createVault, decodeHeader, encodeHeader, formatRecovery, openJson, pars
 class MemoryServer {
   blocks: { cursor: number; device: string; data: Uint8Array<ArrayBuffer> }[] = [];
   images = new Map<string, Uint8Array<ArrayBuffer>>();
+  /** Größtes Bild, das der Server annimmt (wie FAVGRID_BILD_MAX_MB). */
+  imageLimit = Infinity;
 
   transport(device: string): SyncTransport {
     return {
@@ -27,7 +29,10 @@ class MemoryServer {
         return cursor;
       },
       missingImages: async (ids) => ids.filter((id) => !this.images.has(id)),
-      putImage: async (id, data) => void this.images.set(id, data),
+      putImage: async (id, data) => {
+        if (data.byteLength > this.imageLimit) throw new ServerError('too-large', 'Bild zu groß');
+        this.images.set(id, data);
+      },
       getImage: async (id) => this.images.get(id) ?? null
     };
   }
@@ -148,6 +153,28 @@ describe('Abgleich zweier Geräte über einen Transport', () => {
     expect((await a.repository.load()).favorites.find((f) => f.id === zwei.id)?.alias).toBe('Von B');
     // A sendet die empfangene Änderung nicht zurück.
     expect(server.blocks).toHaveLength(2);
+  });
+
+  it('ein zu großes Bild wird übersprungen und genannt, der Abgleich läuft durch (HELF-477)', async () => {
+    const server = new MemoryServer();
+    server.imageLimit = 1000;
+    const vault = await createVault('passphrase lang', { m: 256, t: 1 });
+    const a = device(server, 'A');
+    const small = await a.assets.putBlob(new Blob([new Uint8Array(10)], { type: 'image/png' }));
+    const big = await a.assets.putBlob(new Blob([new Uint8Array(5000).fill(7)], { type: 'image/png' }));
+    await a.repository.mutate((lib) => {
+      addFavorite(lib, { url: 'https://klein.de/' }, 100).icon = { mode: 'custom', ref: small, originalRef: null } as never;
+      addFavorite(lib, { url: 'https://gross.de/' }, 100).icon = { mode: 'custom', ref: big, originalRef: null } as never;
+    });
+    await connect(a, vault.root, false, 'A');
+    expect(await a.service.run()).toBe('done');
+    const status = await a.service.status();
+    expect(status.lastError).toBeNull();
+    expect(status.lastResult).toMatchObject({ imagesOut: 1, imagesTooLarge: 1 });
+    expect(server.images.size).toBe(1);
+    // Der nächste Lauf nennt das zu große Bild weiter, ohne es erneut hochzuladen.
+    await a.service.run();
+    expect((await a.service.status()).lastResult).toMatchObject({ imagesOut: 0, imagesTooLarge: 1 });
   });
 
   it('meldet einen falschen Schlüssel als Fehler im Zustand', async () => {

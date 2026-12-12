@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import threading
 import time
 from collections import deque
@@ -36,6 +37,15 @@ class Fenster:
         """Prüft nur, ohne zu zählen."""
         with self._sperre:
             return len(self._aufraeumen(schluessel, time.monotonic())) >= self._hoechstens
+
+    def wartezeit(self, schluessel: str) -> int:
+        """Ganze Sekunden, bis wieder ein Ereignis ins Fenster passt (0: sofort)."""
+        jetzt = time.monotonic()
+        with self._sperre:
+            liste = self._aufraeumen(schluessel, jetzt)
+            if len(liste) < self._hoechstens:
+                return 0
+            return max(1, math.ceil(self._sekunden - (jetzt - liste[0])))
 
     def zaehle(self, schluessel: str) -> None:
         with self._sperre:

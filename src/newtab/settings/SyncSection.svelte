@@ -17,6 +17,8 @@
 
   let devices = $state<ServerDevice[]>([]);
   let usage = $state<ServerUsage | null>(null);
+  /** Größtes Bild, das der Server annimmt (aus /v1/info). */
+  let imageLimit = $state<number | null>(null);
   let pairing = $state<Pairing | null>(null);
   let renaming = $state<{ id: string; name: string } | null>(null);
   let newPass = $state<string | null>(null);
@@ -39,6 +41,7 @@
   async function refresh(c: SyncConnection): Promise<void> {
     try {
       [devices, usage] = await Promise.all([sync.devices(), sync.usage()]);
+      if (status.lastResult?.imagesTooLarge) imageLimit = (await sync.probe(c.url)).grenzen.bild_bytes;
     } catch {
       // Ohne Server bleibt die letzte Liste stehen; der Fehler steht schon im Zustand.
       void c;
@@ -147,6 +150,12 @@
   </div>
   {#if status.lastResult}
     <p class="hint">{t('syncLastResult', status.lastResult.received, status.lastResult.sent, status.lastResult.imagesIn, status.lastResult.imagesOut)}</p>
+    {#if status.lastResult.imagesTooLarge}
+      <p class="problem">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        {t('syncImagesTooLarge', status.lastResult.imagesTooLarge, imageLimit ? formatBytes(imageLimit) : '-')}
+      </p>
+    {/if}
   {/if}
 
   <h4 class="sub">{t('syncDevices')}</h4>

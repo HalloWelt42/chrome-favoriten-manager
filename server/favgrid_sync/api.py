@@ -71,18 +71,24 @@ def erstelle_app(config: Config | None = None) -> FastAPI:
     def client(request: Request) -> str:
         return request.client.host if request.client else "?"
 
+    def zu_viele(fenster: Fenster, request: Request, text: str) -> HTTPException:
+        """429 mit Retry-After: nennt, wie lange die Sperre noch gilt."""
+        warten = max(1, fenster.wartezeit(client(request)))
+        return HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, text, headers={"Retry-After": str(warten)})
+
     def begrenzt(request: Request) -> None:
+        """Nur für die offenen Aufrufe ohne Schlüssel (Tresor anlegen, koppeln). Gekoppelte Geräte
+        bremst der Server nicht: ein erster Abgleich lädt tausende Bilder hoch."""
         if not anfragen.erlaubt(client(request)):
-            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Zu viele Anfragen, bitte kurz warten.")
+            raise zu_viele(anfragen, request, "Zu viele Anfragen, bitte kurz warten.")
 
     def geraet(
         tresor: str,
         request: Request,
         authorization: Annotated[str | None, Header()] = None,
     ) -> GeraetZeile:
-        begrenzt(request)
         if fehlversuche.gesperrt(client(request)):
-            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Zu viele Fehlversuche, später erneut versuchen.")
+            raise zu_viele(fehlversuche, request, "Zu viele Fehlversuche, später erneut versuchen.")
         token = (authorization or "").removeprefix("Bearer ").strip()
         zeile = store.geraet_zum_token(token) if token else None
         if zeile is None or zeile.tresor != tresor:
@@ -124,7 +130,7 @@ def erstelle_app(config: Config | None = None) -> FastAPI:
     def koppeln(eingabe: Koppeln, request: Request) -> Zugang:
         begrenzt(request)
         if fehlversuche.gesperrt(client(request)):
-            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Zu viele Fehlversuche, später erneut versuchen.")
+            raise zu_viele(fehlversuche, request, "Zu viele Fehlversuche, später erneut versuchen.")
         ergebnis = store.koppeln(eingabe.code, eingabe.geraet.name)
         if ergebnis is None:
             fehlversuche.zaehle(client(request))

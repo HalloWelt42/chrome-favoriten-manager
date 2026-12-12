@@ -152,3 +152,19 @@ def test_groesse_mit_drei_ziffern() -> None:
     assert groesse(1000) == "0,98 KB"
     assert groesse(447 * 1024 * 1024) == "447,0 MB"
     assert groesse(1024 * 1024 * 1024) == "1,00 GB"
+
+
+def test_zu_viele_anfragen_nennen_wartezeit(cfg: Config) -> None:
+    with TestClient(erstelle_app(replace(cfg, anfragen_je_minute=3))) as c:
+        antworten = [c.post("/v1/tresore", json={"kopf": "k", "geraet": {"name": "A"}}) for _ in range(4)]
+        assert [a.status_code for a in antworten] == [201, 201, 201, 429]
+        assert 1 <= int(antworten[-1].headers["retry-after"]) <= 60
+
+
+def test_gekoppelte_geraete_werden_nicht_gebremst(cfg: Config) -> None:
+    """Erster Abgleich: tausende Bilder hintereinander, weit über der Grenze für offene Aufrufe."""
+    with TestClient(erstelle_app(replace(cfg, anfragen_je_minute=3))) as c:
+        z = c.post("/v1/tresore", json={"kopf": "k", "geraet": {"name": "A"}}).json()
+        for i in range(50):
+            kennung = f"{i:064x}"
+            assert c.put(f"/v1/tresore/{z['tresor']}/bilder/{kennung}", content=b"x", headers=auth(z)).status_code == 204
