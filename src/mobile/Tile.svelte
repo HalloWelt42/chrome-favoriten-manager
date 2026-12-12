@@ -42,7 +42,7 @@
   {onpointerdown}
   use:longpress={{ enabled: !mobile.arranging, onlong: () => mobile.openSheet({ kind: 'favorite', favoriteId: favorite.id }) }}
 >
-  <span class="icon" class:shadow={app.settings.grid.showShadow}>
+  <span class="icon">
     <span class="image"><FavIcon iconRef={favorite.icon.ref} {name} seed={favorite.url} rounded={app.settings.grid.imageRadius} /></span>
   </span>
   {#if labels.show}<span class="label">{truncate(name, labels.maxLength)}</span>{/if}
@@ -66,27 +66,22 @@
     touch-action: none;
   }
 
+  /* Am Telefon ohne Glasfläche: das Symbol selbst füllt die ganze Kachel, wie ein App-Symbol (HELF-486). */
   .icon {
     display: grid;
     place-items: center;
     width: var(--m-icon);
     height: var(--m-icon);
-    border: 1px solid rgba(255, 255, 255, calc(var(--tile-border) * 0.35));
-    border-radius: var(--tile-radius);
-    background: var(--tile-bg);
-    backdrop-filter: blur(var(--tile-blur));
     transition: transform var(--t-fast);
   }
 
   .image {
     display: flex;
-    width: 64%;
-    height: 64%;
-    --fav-icon-size: calc(var(--m-icon) * 0.64);
-  }
-
-  .icon.shadow {
-    box-shadow: 0 8px 22px rgba(0, 0, 0, calc(var(--tile-shadow) * 0.5));
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: var(--tile-radius);
+    --fav-icon-size: var(--m-icon);
   }
 
   .tile:active:not(.arranging) .icon {

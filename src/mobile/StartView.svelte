@@ -169,7 +169,7 @@
   }
 
   .grid {
-    --m-icon: min(var(--icon-size), 62px);
+    --m-icon: 60px;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
     gap: 18px 6px;
@@ -197,8 +197,7 @@
     width: var(--m-icon);
     height: var(--m-icon);
     border-radius: var(--tile-radius);
-    background: color-mix(in srgb, var(--accent) 28%, var(--tile-bg));
-    backdrop-filter: blur(var(--tile-blur));
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
     color: var(--text);
     font-size: 22px;
   }
@@ -218,7 +217,7 @@
   }
 
   .ghost {
-    --m-icon: min(var(--icon-size), 62px);
+    --m-icon: 60px;
     position: fixed;
     z-index: 80;
     pointer-events: none;
