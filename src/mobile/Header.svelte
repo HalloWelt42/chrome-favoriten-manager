@@ -48,7 +48,7 @@
   }
 </script>
 
-<header class="head">
+<header class="head" data-rahmen="kopf">
   <div class="line">
     <span class="brand"><AppLogo />FavGrid</span>
     <button type="button" class="tool sync {syncView.lamp}" data-action="sync" title={t('syncLampTitle', syncView.label)} onclick={openSync}>
@@ -58,8 +58,16 @@
       <i class={theme.icon} aria-hidden="true"></i>
     </button>
   </div>
+</header>
 
-  {#if searchable}
+{#if searchable}
+  <div class="bars">
+  <div class="find" class:with-menu={tab === 'start'}>
+    {#if tab === 'start'}
+      <button type="button" class="menu" data-action="groups" title={t('mobileAllGroups')} aria-label={t('mobileAllGroups')} onclick={() => mobile.openSheet({ kind: 'groups' })}>
+        <i class="fa-solid fa-bars" aria-hidden="true"></i>
+      </button>
+    {/if}
     <label class="search" class:filled={app.searchText.length > 0}>
       <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
       <input type="search" placeholder={t('mobileSearch')} bind:value={app.searchText} enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" />
@@ -67,13 +75,10 @@
         <button type="button" class="clear" aria-label={t('close')} onclick={() => (app.searchText = '')}><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       {/if}
     </label>
-  {/if}
+  </div>
 
   {#if tab === 'start' && !app.searching}
     <div class="chips" bind:this={chips}>
-      <button type="button" class="chip all" title={t('mobileAllGroups')} aria-label={t('mobileAllGroups')} onclick={() => mobile.openSheet({ kind: 'groups' })}>
-        <i class="fa-solid fa-bars" aria-hidden="true"></i>
-      </button>
       {#each app.groups as group (group.id)}
         <button
           type="button"
@@ -88,20 +93,52 @@
       {/each}
     </div>
   {/if}
-</header>
+  </div>
+{/if}
 
 <style>
+  /* Höhe und Abstand zur Statusleiste kommen vom Rahmen des Appkerns (data-rahmen="kopf"). */
   .head {
-    display: grid;
-    gap: 10px;
-    padding: max(10px, env(safe-area-inset-top)) 12px 10px;
-    background: linear-gradient(var(--panel), transparent);
+    display: flex;
+    align-items: center;
+    padding-inline: var(--rahmen-rand);
+    background: var(--panel);
   }
 
   .line {
     display: flex;
+    flex: 1;
     align-items: center;
     gap: 8px;
+  }
+
+  /* Suche mit Gruppenmenü und Reiterband: fest unter dem Kopf, rollen nicht mit dem Inhalt. */
+  .bars {
+    flex: none;
+    display: grid;
+    gap: 10px;
+    padding: 8px var(--rahmen-rand) 10px;
+    background: linear-gradient(var(--panel), transparent);
+  }
+
+  .find {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .find.with-menu {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .menu {
+    height: 44px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-m);
+    background: var(--surface);
+    backdrop-filter: var(--glass);
+    color: var(--text-muted);
+    font-size: 17px;
   }
 
   .brand {
@@ -207,8 +244,8 @@
   .chips {
     display: flex;
     gap: 6px;
-    margin: 0 -12px;
-    padding: 0 12px;
+    margin: 0 calc(-1 * var(--rahmen-rand));
+    padding: 0 var(--rahmen-rand);
     overflow-x: auto;
     scrollbar-width: none;
   }

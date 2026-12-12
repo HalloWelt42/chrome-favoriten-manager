@@ -3,6 +3,8 @@
    * FavGrid am Telefon: eigene Oberfläche, angelehnt an eine App (Entwurf 02). Dieselben Daten,
    * Befehle und derselbe Sync wie im Browser; nur Anordnung und Bedienung sind fürs Telefon.
    */
+  // Kopf, Fußleiste, sichere Ränder und App-Höhe am Telefon: die eine Wahrheit aus dem Appkern (Hausregel).
+  import 'appkern-oberflaeche/rahmen.css';
   import { onMount } from 'svelte';
   import { t } from '../i18n';
   import { useAppearance } from '../newtab/appearance.svelte';
@@ -36,7 +38,7 @@
       failed = true;
     });
     const root = document.documentElement;
-    root.style.setProperty('--toast-bottom', '72px');
+    root.style.setProperty('--toast-bottom', 'calc(var(--rahmen-fuss) + 12px)');
     return () => root.style.removeProperty('--toast-bottom');
   });
 
@@ -53,9 +55,9 @@
 
 {#if app.library}
   <Background />
-  <div class="frame">
+  <div class="frame" data-rahmen="app">
     {#if tab !== 'more' || !mobile.page}<Header {tab} />{/if}
-    <main class="body">
+    <main class="body" data-rahmen="inhalt">
       {#if tab === 'start'}
         <StartView />
       {:else if tab === 'library'}
@@ -65,7 +67,7 @@
       {/if}
     </main>
     {#if mobile.arranging}
-      <div class="arranging">
+      <div class="arranging" data-rahmen="fuss">
         <span>{t('mobileArrangeDrop')}</span>
         <button type="button" onclick={() => (mobile.arranging = false)}>{t('mobileDone')}</button>
       </div>
@@ -101,20 +103,15 @@
 <ToastHost />
 
 <style>
+  /* Lage, Höhe und sichere Ränder setzt der Rahmen (data-rahmen="app"); hier nur die Ebene über dem Hintergrund. */
   .frame {
-    position: relative;
     z-index: 1;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    /* Breite fest am Fenster: lange Zeilen und Reiterbänder rollen in sich, nie die Seite. */
-    grid-template-columns: minmax(0, 1fr);
-    height: 100dvh;
-    padding-left: env(safe-area-inset-left);
-    padding-right: env(safe-area-inset-right);
   }
 
   .body {
-    min-height: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .arranging {
@@ -122,7 +119,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px;
-    padding: 10px 14px 6px;
+    padding-inline: var(--rahmen-rand);
     border-top: 1px solid var(--line);
     background: var(--panel);
     backdrop-filter: var(--glass-panel);

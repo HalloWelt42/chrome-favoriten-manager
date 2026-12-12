@@ -42,5 +42,7 @@ export const MATERIAL_PALETTE: readonly (readonly string[])[] = [
 /** Kurzauswahl für Akzent- und Gruppenfarben. */
 export const QUICK_COLORS: readonly string[] = [
   "#f44336", "#e91e63", "#9c27b0", "#673ab7", "#7f5af0", "#3f51b5", "#2196f3", "#03a9f4", "#00bcd4", "#009688",
-  "#4caf50", "#8bc34a", "#cddc39", "#ffeb3b", "#ffc107", "#ff9800", "#ff5722", "#795548", "#607d8b", "#9e9e9e"
+  "#4caf50", "#8bc34a", "#cddc39", "#ffeb3b", "#ffc107", "#ff9800", "#ff5722", "#795548", "#607d8b", "#9e9e9e",
+  // Weiß und Schwarz gehören zu den Schnellfarben: Schrift und Flächen brauchen sie am häufigsten (HELF-485).
+  "#ffffff", "#000000"
 ];

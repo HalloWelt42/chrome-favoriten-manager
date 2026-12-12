@@ -57,7 +57,7 @@
 
 {#if mobile.page}
   <div class="sub">
-    <header>
+    <header data-rahmen="kopf">
       <button type="button" class="back" onclick={() => (mobile.page = null)}><i class="fa-solid fa-chevron-left" aria-hidden="true"></i>{t('mobileMore')}</button>
       <b>{PAGE_TITLES[mobile.page]}</b>
     </header>
@@ -221,8 +221,8 @@
     display: grid;
     grid-template-columns: 1fr minmax(0, auto) 1fr;
     align-items: center;
-    /* Der App-Kopf fehlt auf Unterseiten: Zurück muss unter der Statusleiste liegen, sonst ist es nicht tippbar. */
-    padding: max(8px, env(safe-area-inset-top)) 8px 6px;
+    /* Auf Unterseiten ist dies der Kopf des Rahmens: Höhe und Abstand zur Statusleiste kommen von dort. */
+    padding-inline: 8px;
   }
 
   .sub header b {

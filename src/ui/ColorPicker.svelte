@@ -76,7 +76,8 @@
     height: 26px;
     border-radius: 50%;
     border: 2px solid transparent;
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+    /* Kante in Schriftfarbe: Schwarz auf dunkler und Weiß auf heller Fläche bleiben sichtbar. */
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 30%, transparent);
   }
 
   .swatch.selected,

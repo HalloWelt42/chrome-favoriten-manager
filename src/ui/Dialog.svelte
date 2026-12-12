@@ -165,7 +165,7 @@
 
     header {
       flex-wrap: wrap;
-      padding-top: max(14px, env(safe-area-inset-top));
+      padding-top: max(14px, var(--rahmen-sicher-oben, env(safe-area-inset-top)));
     }
 
     h2 {

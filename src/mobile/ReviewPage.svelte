@@ -51,7 +51,7 @@
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    padding: max(8px, env(safe-area-inset-top)) 8px 8px;
+    padding: max(8px, var(--rahmen-sicher-oben)) 8px 8px;
     border-bottom: 1px solid var(--line);
     background: var(--panel);
   }

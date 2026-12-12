@@ -76,6 +76,26 @@ try {
   await page.locator('[data-tab="start"]').tap();
   await page.waitForSelector('.frame .tile');
   await inspect('01-start');
+  // Rahmen: Fußleiste 56 pt ganz unten, Gruppenmenü neben der Suche und fest beim Rollen.
+  const before = await page.evaluate(() => {
+    const fuss = document.querySelector('[data-rahmen="fuss"]').getBoundingClientRect();
+    const menu = document.querySelector('[data-action="groups"]').getBoundingClientRect();
+    const search = document.querySelector('.search').getBoundingClientRect();
+    return { fussH: Math.round(fuss.height), fussUnten: Math.round(innerHeight - fuss.bottom), menuTop: menu.top, nebenSuche: Math.abs(menu.top - search.top) < 2 && menu.right <= search.left };
+  });
+  await page.locator('[data-rahmen="inhalt"] .frame, [data-rahmen="inhalt"]').first().evaluate((el) => {
+    const scroller = [el, ...el.querySelectorAll('*')].find((e) => e.scrollHeight > e.clientHeight + 20 && /(auto|scroll)/.test(getComputedStyle(e).overflowY));
+    if (scroller) scroller.scrollTop = 400;
+  });
+  await page.waitForTimeout(200);
+  const menuTopAfter = await page.evaluate(() => document.querySelector('[data-action="groups"]').getBoundingClientRect().top);
+  const rahmen = [];
+  if (before.fussH !== 56) rahmen.push(`Fußleiste ${before.fussH} hoch statt 56`);
+  if (before.fussUnten !== 0) rahmen.push(`Fußleiste ${before.fussUnten} über dem unteren Rand`);
+  if (!before.nebenSuche) rahmen.push('Gruppenmenü steht nicht links neben der Suche');
+  if (Math.abs(menuTopAfter - before.menuTop) > 1) rahmen.push('Gruppenmenü rollt mit');
+  console.log(`${rahmen.length ? '✗' : '✓'} Rahmen: Fußleiste ${before.fussH} pt unten bündig, Gruppenmenü neben der Suche und fest${rahmen.length ? `\n    ${rahmen.join('\n    ')}` : ''}`);
+  problems.push(...rahmen);
   await page.locator('[data-tab="library"]').tap();
   await inspect('02-bibliothek');
   await page.locator('[data-tab="more"]').tap();
