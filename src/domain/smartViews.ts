@@ -27,6 +27,7 @@ const byCreated = (a: Favorite, b: Favorite): number => b.createdAt - a.createdA
 const byHost = (a: Favorite, b: Favorite): number => a.url.localeCompare(b.url, undefined, { numeric: true });
 
 function matches(view: SmartView, fav: Favorite, now: number): boolean {
+  if (fav.archivedAt !== null) return false;
   switch (view) {
     case 'frequent':
       return fav.visitCount >= SMART_RULES.frequentMinVisits;

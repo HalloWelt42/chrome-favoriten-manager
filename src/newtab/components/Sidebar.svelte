@@ -8,7 +8,7 @@
   import * as commands from '../../app/commands';
   import { appVersion } from '../../app/services';
   import { SMART_VIEWS } from '../../domain/smartViews';
-  import { t } from '../../i18n';
+  import { formatNumber, t } from '../../i18n';
   import { menu } from '../../ui/menu.svelte';
   import { DRAG_GROUP, dragState } from '../drag.svelte';
   import { groupMenu } from '../menus';
@@ -20,7 +20,7 @@
   let list: HTMLDivElement | undefined = $state();
 
   const version = $derived(appVersion().replace(/^v/, '').replace(/-.*$/, ''));
-  const number = (n: number): string => n.toLocaleString();
+  const number = formatNumber;
 
   $effect(() => {
     // Gewählte Gruppe sichtbar halten.
@@ -122,6 +122,11 @@
   </div>
 
   <div class="foot">
+    <button type="button" class="entry" data-action="library" class:active={app.view.kind === 'library'} aria-current={app.view.kind === 'library' ? 'true' : undefined} title={t('library')} onclick={() => app.selectLibrary()}>
+      <span class="symbol"><i class="fa-solid fa-table-list" aria-hidden="true"></i></span>
+      <span class="name">{t('library')}</span>
+      <span class="count">{number(app.library?.favorites.length ?? 0)}</span>
+    </button>
     <button type="button" class="entry" data-action="manager" title={t('managerTitle')} onclick={() => (app.dialog = { kind: 'manager', tab: 'move' })}>
       <span class="symbol"><i class="fa-solid fa-right-left" aria-hidden="true"></i></span>
       <span class="name">{t('managerTitle')}</span>

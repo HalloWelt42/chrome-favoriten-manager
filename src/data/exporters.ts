@@ -1,5 +1,5 @@
 /** Ausgabe der Favoriten in fremden Formaten (Lesezeichen-HTML, CSV, Markdown, OPML, Text). */
-import { favoritesOfGroup, sortedGroups } from '../domain/library';
+import { groupMembers, sortedGroups } from '../domain/library';
 import type { Library } from '../domain/types';
 import { favoriteName } from '../domain/views';
 
@@ -26,7 +26,7 @@ function exportHtml(lib: Library): string {
   ];
   for (const group of sortedGroups(lib)) {
     lines.push(`    <DT><H3>${escapeXml(group.name)}</H3>`, '    <DL><p>');
-    for (const fav of favoritesOfGroup(lib, group.id)) {
+    for (const fav of groupMembers(lib, group.id)) {
       lines.push(`        <DT><A HREF="${escapeXml(fav.url)}" ADD_DATE="${Math.floor(fav.createdAt / 1000)}">${escapeXml(favoriteName(fav))}</A>`);
       if (fav.description) lines.push(`        <DD>${escapeXml(fav.description)}`);
     }
@@ -40,7 +40,7 @@ function exportCsv(lib: Library): string {
   const groups = new Map(lib.groups.map((g) => [g.id, g.name]));
   const rows = [['URL', 'Name', 'Description', 'Group', 'Tags', 'Created'].map(csvCell).join(',')];
   for (const group of sortedGroups(lib)) {
-    for (const f of favoritesOfGroup(lib, group.id)) {
+    for (const f of groupMembers(lib, group.id)) {
       rows.push(
         [f.url, f.alias, f.description, groups.get(f.groupId) ?? '', f.tags.join(', '), new Date(f.createdAt).toISOString()]
           .map(csvCell)
@@ -55,7 +55,7 @@ function exportMarkdown(lib: Library): string {
   const out = ['# FavGrid', ''];
   for (const group of sortedGroups(lib)) {
     out.push(`## ${group.icon} ${group.name}`, '');
-    for (const f of favoritesOfGroup(lib, group.id)) {
+    for (const f of groupMembers(lib, group.id)) {
       const name = favoriteName(f).replace(/[[\]]/g, '\\$&');
       out.push(`- [${name}](${f.url})${f.description ? ` - ${f.description}` : ''}`);
     }
@@ -68,7 +68,7 @@ function exportOpml(lib: Library): string {
   const out = ['<?xml version="1.0" encoding="UTF-8"?>', '<opml version="2.0">', '  <head>', '    <title>FavGrid</title>', `    <dateCreated>${new Date().toUTCString()}</dateCreated>`, '  </head>', '  <body>'];
   for (const group of sortedGroups(lib)) {
     out.push(`    <outline text="${escapeXml(group.name)}">`);
-    for (const f of favoritesOfGroup(lib, group.id)) {
+    for (const f of groupMembers(lib, group.id)) {
       out.push(`      <outline type="link" text="${escapeXml(favoriteName(f))}" url="${escapeXml(f.url)}"/>`);
     }
     out.push('    </outline>');
@@ -79,7 +79,7 @@ function exportOpml(lib: Library): string {
 
 function exportText(lib: Library): string {
   return sortedGroups(lib)
-    .flatMap((g) => favoritesOfGroup(lib, g.id).map((f) => f.url))
+    .flatMap((g) => groupMembers(lib, g.id).map((f) => f.url))
     .join('\n');
 }
 

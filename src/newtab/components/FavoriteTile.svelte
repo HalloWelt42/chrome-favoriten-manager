@@ -65,6 +65,7 @@
 <a
   class="tile"
   class:label-above={labels.position === 'above'}
+  class:archived={favorite.archivedAt !== null}
   href={favorite.url}
   draggable="false"
   data-favorite-id={favorite.id}
@@ -211,5 +212,10 @@
 
   :global([data-theme='light']) .label {
     text-shadow: none;
+  }
+
+  /* Archivierte erscheinen nur in Suchtreffern, gedämpft. */
+  .tile.archived .icon {
+    opacity: 0.55;
   }
 </style>

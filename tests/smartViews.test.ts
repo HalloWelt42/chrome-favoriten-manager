@@ -6,7 +6,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 12);
 
 function fav(id: string, url: string, extra: Partial<Favorite> = {}): Favorite {
-  return { id, url, visitCount: 0, lastVisited: null, createdAt: NOW - 100 * DAY, groupId: 'g', position: 0, ...extra } as Favorite;
+  return { id, url, visitCount: 0, lastVisited: null, archivedAt: null, createdAt: NOW - 100 * DAY, groupId: 'g', position: 0, ...extra } as Favorite;
 }
 
 const lib = (favorites: Favorite[]): Library => ({ favorites }) as Library;

@@ -24,7 +24,7 @@ export type Dialog =
   | { kind: 'manager'; tab: 'move' | 'duplicates' };
 
 /** Was die Hauptfläche zeigt: eine Gruppe oder eine automatische Gruppe. */
-export type View = { kind: 'group'; groupId: string } | { kind: 'smart'; smart: SmartView };
+export type View = { kind: 'group'; groupId: string } | { kind: 'smart'; smart: SmartView } | { kind: 'library' };
 
 const SETTINGS_COMMIT_DELAY_MS = 350;
 
@@ -56,7 +56,8 @@ export class NewtabState {
     this.settings.theme === 'system' ? (this.systemDark ? 'dark' : 'light') : this.settings.theme
   );
   perPage = $derived(this.settings.grid.columns * this.settings.grid.rows);
-  query = $derived(this.library && this.settings.search.instantSearch ? this.searchText : '');
+  /** Suchtext fürs Raster; die Bibliothek filtert selbst danach. */
+  query = $derived(this.library && this.settings.search.instantSearch && this.view.kind !== 'library' ? this.searchText : '');
   searching = $derived(this.query.trim().length > 0);
   searchHits = $derived<SearchHit[]>(this.library && this.searching ? searchFavorites(this.library, this.query) : []);
   /** Favoriten der gezeigten Gruppe oder automatischen Gruppe. */
@@ -70,11 +71,15 @@ export class NewtabState {
    * Reihenfolge lässt sich (bei manueller Sortierung) ändern.
    */
   arrangeable = $derived(!this.searching && this.view.kind === 'group');
+  /** Zeigt die Hauptfläche das Raster (Gruppe oder automatische Gruppe)? */
+  showsGrid = $derived(this.view.kind !== 'library');
   /** Was das Raster zeigt: Suchtreffer oder die aktuelle Ansicht. */
   visibleList = $derived<Favorite[]>(this.searching ? this.searchHits.map((h) => h.favorite) : this.groupFavorites);
   pageSlice = $derived(paginate(this.visibleList, this.page, this.perPage, this.arrangeable));
   /** Schlüssel der gezeigten Ansicht, für Übergänge beim Wechsel. */
-  viewKey = $derived(this.view.kind === 'group' ? `g:${this.currentGroup?.id ?? ''}` : `s:${this.view.smart}`);
+  viewKey = $derived(
+    this.view.kind === 'group' ? `g:${this.currentGroup?.id ?? ''}` : this.view.kind === 'smart' ? `s:${this.view.smart}` : 'library'
+  );
   trashCount = $derived(this.library?.trash.length ?? 0);
 
   async init(): Promise<void> {
@@ -115,6 +120,11 @@ export class NewtabState {
     this.page = 0;
     this.searchText = '';
     if (remember && this.settings.startup.lastGroupId !== groupId) void commands.rememberGroup(groupId);
+  }
+
+  selectLibrary(): void {
+    this.view = { kind: 'library' };
+    this.searchText = '';
   }
 
   selectSmart(smart: SmartView): void {

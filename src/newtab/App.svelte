@@ -10,6 +10,7 @@
   import DialogHost from './components/DialogHost.svelte';
   import FavoriteGrid from './components/FavoriteGrid.svelte';
   import HeaderTools from './components/HeaderTools.svelte';
+  import LibraryView from './components/LibraryView.svelte';
   import PageNav from './components/PageNav.svelte';
   import SearchBox from './components/SearchBox.svelte';
   import Sidebar from './components/Sidebar.svelte';
@@ -83,10 +84,14 @@
         <HeaderTools />
       </header>
       {#if !app.siteAccess && app.settings.icons.autoDetect}<AccessHint />{/if}
-      <main class="stage" aria-label={t('gridLabel')}>
-        <FavoriteGrid />
-      </main>
-      <footer class="pagebar"><PageNav /></footer>
+      {#if app.showsGrid}
+        <main class="stage" aria-label={t('gridLabel')}>
+          <FavoriteGrid />
+        </main>
+        <footer class="pagebar"><PageNav /></footer>
+      {:else}
+        <LibraryView />
+      {/if}
     </div>
   </div>
   {#if app.settingsOpen}<SettingsPanel />{/if}

@@ -1,6 +1,7 @@
 /** Kontextmenüs für Favoriten und Gruppen. */
 import * as commands from '../app/commands';
 import type { Favorite, Group } from '../domain/types';
+import { favoriteName } from '../domain/views';
 import { t } from '../i18n';
 import type { MenuItem } from '../ui/menu.svelte';
 import { toasts } from '../ui/toasts.svelte';
@@ -37,6 +38,9 @@ export function favoriteMenu(fav: Favorite): MenuItem[] {
   if (moveTargets.length > 0) items.push({ label: t('menuMoveTo'), icon: 'fa-solid fa-folder-open', submenu: moveTargets });
   if (reorder.canReorder) items.push({ label: t('menuPosition'), icon: 'fa-solid fa-arrows-up-down-left-right', submenu: positionMenu(fav) });
   items.push(
+    fav.archivedAt === null
+      ? { label: t('menuArchive'), icon: 'fa-solid fa-box-archive', title: t('menuArchiveTitle'), run: () => app.run(() => commands.archiveFavorites([fav.id]), t('toastArchived', favoriteName(fav))) }
+      : { label: t('menuUnarchive'), icon: 'fa-solid fa-box-open', run: () => app.run(() => commands.unarchiveFavorites([fav.id]), t('toastUnarchived', favoriteName(fav))) },
     { label: t('menuDuplicate'), icon: 'fa-regular fa-clone', run: () => app.run(() => commands.duplicateFavorite(fav.id), t('toastDuplicated')) },
     { label: t('menuInfo'), icon: 'fa-solid fa-circle-info', run: () => void (app.dialog = { kind: 'info', favoriteId: fav.id }) },
     { label: t('menuTrash'), icon: 'fa-regular fa-trash-can', danger: true, separatorBefore: true, run: () => app.trashFavorites([fav.id]) }

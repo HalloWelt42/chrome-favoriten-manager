@@ -50,6 +50,14 @@ export async function duplicateFavorite(id: string): Promise<Favorite> {
   return (await repository.mutate((draft) => lib.duplicateFavorite(draft, id, t('copySuffix'), now()))).result;
 }
 
+export async function archiveFavorites(ids: string[]): Promise<number> {
+  return (await repository.mutate((draft) => lib.archiveFavorites(draft, ids, now()))).result;
+}
+
+export async function unarchiveFavorites(ids: string[]): Promise<number> {
+  return (await repository.mutate((draft) => lib.unarchiveFavorites(draft, ids, now()))).result;
+}
+
 export async function recordVisit(id: string): Promise<void> {
   await repository.mutate((draft) => lib.recordVisit(draft, id, now()), { quiet: true });
 }

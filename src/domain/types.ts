@@ -47,6 +47,8 @@ export interface Favorite {
   updatedAt: number;
   visitCount: number;
   lastVisited: number | null;
+  /** Archiviert: nicht im Raster, aber in Suche und Bibliothek; null = aktiv. */
+  archivedAt: number | null;
 }
 
 export interface Group {

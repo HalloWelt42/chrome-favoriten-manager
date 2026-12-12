@@ -94,7 +94,8 @@ export function normalizeFavorite(raw: unknown, now: number): Favorite | null {
     createdAt,
     updatedAt: timestamp(f.updatedAt, createdAt),
     visitCount: Math.max(0, Math.trunc(num(f.visitCount, 0))),
-    lastVisited: typeof f.lastVisited === 'number' && f.lastVisited > 0 ? f.lastVisited : null
+    lastVisited: typeof f.lastVisited === 'number' && f.lastVisited > 0 ? f.lastVisited : null,
+    archivedAt: typeof f.archivedAt === 'number' && f.archivedAt > 0 ? f.archivedAt : null
   };
 }
 

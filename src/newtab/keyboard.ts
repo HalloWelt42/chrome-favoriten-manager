@@ -23,7 +23,7 @@ export function useKeyboard(): () => void {
       if (app.settingsOpen) void app.commitSettings().then(() => (app.settingsOpen = false));
       return;
     }
-    if (!app.settings.navigation.keyboard || event.altKey) return;
+    if (!app.settings.navigation.keyboard || event.altKey || !app.showsGrid) return;
     if (event.key === 'ArrowRight' || event.key === 'PageDown') app.nextPage();
     else if (event.key === 'ArrowLeft' || event.key === 'PageUp') app.prevPage();
     else if (/^[1-9]$/.test(event.key)) {

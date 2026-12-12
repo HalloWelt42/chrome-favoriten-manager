@@ -35,7 +35,9 @@
     return list;
   });
 
-  const open = $derived(focused && trimmed.length > 0);
+  /** In der Bibliothek filtert das Feld nur die Liste; Vorschläge und Websuche ruhen. */
+  const filtersLibrary = $derived(app.view.kind === 'library');
+  const open = $derived(focused && trimmed.length > 0 && !filtersLibrary);
 
   $effect(() => {
     void options.length;
@@ -57,7 +59,7 @@
       selected = Math.max(selected - 1, 0);
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      options[selected]?.run(event);
+      if (!filtersLibrary) options[selected]?.run(event);
     } else if (event.key === 'Escape') {
       app.searchText = '';
       input?.blur();
@@ -74,8 +76,8 @@
     type="text"
     autocomplete="off"
     spellcheck="false"
-    placeholder={t('searchPlaceholder')}
-    aria-label={t('searchPlaceholder')}
+    placeholder={filtersLibrary ? t('libraryFilterPlaceholder') : t('searchPlaceholder')}
+    aria-label={filtersLibrary ? t('libraryFilterPlaceholder') : t('searchPlaceholder')}
     onfocus={() => (focused = true)}
     onblur={() => setTimeout(() => (focused = false), 150)}
     {onkeydown}
