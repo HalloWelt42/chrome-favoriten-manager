@@ -7,7 +7,6 @@ import type { MenuItem } from '../ui/menu.svelte';
 export type Sheet =
   | { kind: 'groups' }
   | { kind: 'favorite'; favoriteId: string }
-  | { kind: 'appearance' }
   | { kind: 'actions'; title: string; items: MenuItem[] };
 
 /** Ganze Seiten über dem Reiter "Mehr". */

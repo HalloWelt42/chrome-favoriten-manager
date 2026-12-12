@@ -1,9 +1,10 @@
 <script lang="ts">
   /**
-   * Kopf am Telefon: Marke, Sync-Stand, Darstellung (Aa); darunter die Suche und auf dem
+   * Kopf am Telefon: Marke, Sync-Stand, Hell/Dunkel/System (ein Knopf); darunter die Suche und auf dem
    * Start die Gruppen als Reiter. Gruppen nehmen beim Anordnen eine gezogene Kachel an.
    */
   import { formatNumber, t } from '../i18n';
+  import { THEME_LABELS } from '../newtab/labels';
   import { syncView } from '../newtab/syncState.svelte';
   import AppLogo from '../ui/AppLogo.svelte';
   import { app } from '../newtab/state.svelte';
@@ -28,6 +29,15 @@
     chips.querySelector<HTMLElement>(`[data-group="${CSS.escape(id)}"]`)?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   });
 
+  /** Ein Tipp wechselt der Reihe nach: System, Hell, Dunkel. */
+  const THEME_CYCLE = ['system', 'light', 'dark'] as const;
+  const theme = $derived(THEME_LABELS[app.settings.theme]);
+
+  function nextTheme(): void {
+    const at = THEME_CYCLE.indexOf(app.settings.theme);
+    app.patchSettings({ theme: THEME_CYCLE[(at + 1) % THEME_CYCLE.length] });
+  }
+
   function openSync(): void {
     if (syncView.review) {
       app.dialog = { kind: 'syncReview' };
@@ -44,7 +54,9 @@
     <button type="button" class="tool sync {syncView.lamp}" data-action="sync" title={t('syncLampTitle', syncView.label)} onclick={openSync}>
       <span class="lamp" aria-hidden="true"></span>{syncView.shortLabel}
     </button>
-    <button type="button" class="tool" data-action="appearance" title={t('mobileAppearance')} aria-label={t('mobileAppearance')} onclick={() => mobile.openSheet({ kind: 'appearance' })}>Aa</button>
+    <button type="button" class="tool" data-action="theme" data-theme={app.settings.theme} title={t(theme.label)} aria-label={t(theme.label)} onclick={nextTheme}>
+      <i class={theme.icon} aria-hidden="true"></i>
+    </button>
   </div>
 
   {#if searchable}

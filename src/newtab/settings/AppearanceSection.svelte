@@ -13,6 +13,12 @@
   import { toasts } from '../../ui/toasts.svelte';
   import { app } from '../state.svelte';
 
+  interface Props {
+    /** Am Telefon: Hell/Dunkel/System sitzt als Knopf im Kopf, eine Schriftgröße gibt es dort nicht. */
+    phone?: boolean;
+  }
+
+  let { phone = false }: Props = $props();
   const s = $derived(app.settings);
   const bg = $derived(app.settings.background);
   let uploadFor = $state<'dark' | 'light'>('dark');
@@ -57,6 +63,7 @@
   }
 </script>
 
+{#if !phone}
 <h3 class="settings-heading">{t('headingTheme')}</h3>
 <Field label={t('settingTheme')} stacked>
   <Segmented
@@ -82,6 +89,7 @@
     onchange={(v) => app.patchSettings({ uiScale: v })}
   />
 </Field>
+{/if}
 <Field label={t('settingAccent')} title={t('settingAccentTitle')} stacked>
   <ColorPicker value={s.accentColor} label={t('settingAccent')} onpick={(c) => app.patchSettings({ accentColor: c })} />
 </Field>

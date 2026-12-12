@@ -30,7 +30,8 @@
   .bar {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding: 6px 6px max(6px, env(safe-area-inset-bottom));
+    /* Die Leiste steht ganz unten: kein Abstand über der Home-Leiste des iPhones (Hausregel für alle Apps). */
+    padding: 6px 8px 4px;
     border-top: 1px solid var(--line);
     background: var(--panel);
     backdrop-filter: var(--glass-panel);
@@ -39,15 +40,14 @@
   button {
     display: grid;
     justify-items: center;
-    gap: 4px;
-    min-height: 52px;
-    padding: 6px 2px;
+    gap: 3px;
+    padding: 7px 2px;
     border: none;
     border-radius: var(--radius-s);
     background: none;
     color: var(--text-faint);
     font: inherit;
-    font-size: min(var(--fs-small), 13px);
+    font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
   }

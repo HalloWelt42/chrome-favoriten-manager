@@ -24,6 +24,14 @@ class AssetUrlCache {
     }
     return null;
   }
+
+  /**
+   * Fehlende Bilder erneut suchen. Der Abgleich holt Bilder erst nach der Bibliothek: ein Verweis,
+   * der beim ersten Anzeigen noch fehlte, ist danach meist da.
+   */
+  retryMissing(): void {
+    for (const [ref, url] of this.urls) if (url === false) this.urls.delete(ref);
+  }
 }
 
 export const assetUrls = new AssetUrlCache();

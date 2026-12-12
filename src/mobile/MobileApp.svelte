@@ -11,7 +11,6 @@
   import { app } from '../newtab/state.svelte';
   import ToastHost from '../ui/ToastHost.svelte';
   import ActionsSheet from './ActionsSheet.svelte';
-  import AppearanceSheet from './AppearanceSheet.svelte';
   import BottomBar from './BottomBar.svelte';
   import { drag } from './drag.svelte';
   import EditPage from './EditPage.svelte';
@@ -37,7 +36,7 @@
       failed = true;
     });
     const root = document.documentElement;
-    root.style.setProperty('--toast-bottom', 'calc(84px + env(safe-area-inset-bottom))');
+    root.style.setProperty('--toast-bottom', '72px');
     return () => root.style.removeProperty('--toast-bottom');
   });
 
@@ -79,8 +78,6 @@
     <GroupsSheet />
   {:else if mobile.sheet?.kind === 'favorite'}
     <FavoriteSheet favoriteId={mobile.sheet.favoriteId} />
-  {:else if mobile.sheet?.kind === 'appearance'}
-    <AppearanceSheet />
   {:else if mobile.sheet?.kind === 'actions'}
     <ActionsSheet title={mobile.sheet.title} items={mobile.sheet.items} />
   {/if}
@@ -125,7 +122,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px;
-    padding: 10px 14px max(10px, env(safe-area-inset-bottom));
+    padding: 10px 14px 6px;
     border-top: 1px solid var(--line);
     background: var(--panel);
     backdrop-filter: var(--glass-panel);

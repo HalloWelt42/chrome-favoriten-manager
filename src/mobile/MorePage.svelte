@@ -65,7 +65,7 @@
       {#if mobile.page === 'sync'}
         <SyncSection />
       {:else if mobile.page === 'appearance'}
-        <AppearanceSection />
+        <AppearanceSection phone />
       {:else if mobile.page === 'labels'}
         <LabelsSection />
         <TilesSection />
@@ -221,7 +221,8 @@
     display: grid;
     grid-template-columns: 1fr minmax(0, auto) 1fr;
     align-items: center;
-    padding: 0 8px 6px;
+    /* Der App-Kopf fehlt auf Unterseiten: Zurück muss unter der Statusleiste liegen, sonst ist es nicht tippbar. */
+    padding: max(8px, env(safe-area-inset-top)) 8px 6px;
   }
 
   .sub header b {

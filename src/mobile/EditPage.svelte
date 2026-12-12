@@ -140,7 +140,7 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    padding: 16px 14px max(24px, env(safe-area-inset-bottom));
+    padding: 16px 14px 24px;
     overflow-y: auto;
     overscroll-behavior: contain;
   }

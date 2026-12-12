@@ -164,11 +164,24 @@
     }
 
     header {
+      flex-wrap: wrap;
       padding-top: max(14px, env(safe-area-inset-top));
     }
 
+    h2 {
+      min-width: 0;
+    }
+
+    /* Zusatzknöpfe im Kopf rücken am Telefon in eine eigene Zeile, statt Titel und Schließen zu verdrängen. */
+    .extra {
+      order: 3;
+      flex-basis: 100%;
+      flex-wrap: wrap;
+    }
+
+    /* Unten kein Abstand über der Home-Leiste (Hausregel). */
     footer {
-      padding-bottom: max(14px, env(safe-area-inset-bottom));
+      padding-bottom: 14px;
     }
 
     .close {

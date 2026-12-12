@@ -131,4 +131,17 @@
     border: 2px solid transparent;
     border-radius: 3px;
   }
+
+  /* Am Telefon: Tupfer groß genug zum Tippen. */
+  @media (pointer: coarse) {
+    .swatch {
+      width: 36px;
+      height: 36px;
+    }
+
+    .more {
+      height: 36px;
+      border-radius: 18px;
+    }
+  }
 </style>

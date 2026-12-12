@@ -3,6 +3,7 @@ import { sync } from '../app/services';
 import { platform } from '../platform';
 import { t, type MessageKey } from '../i18n';
 import { reviewSize, type SyncReview } from '../sync/review';
+import { assetUrls } from '../ui/assetUrls.svelte';
 import { IDLE_STATUS, SYNC_CONNECTION_KEY, SYNC_REVIEW_KEY, SYNC_STATUS_KEY, type SyncConnection, type SyncErrorCode, type SyncStatus } from '../sync/service';
 
 /** waiting: ein großer Schub wartet auf Zustimmung. */
@@ -76,7 +77,13 @@ class SyncView {
     platform.kv.onChanged((changes) => {
       if (SYNC_REVIEW_KEY in changes) void sync.review().then((r) => (this.review = r));
       if (SYNC_CONNECTION_KEY in changes) void sync.connection().then((c) => (this.connection = c));
-      if (SYNC_STATUS_KEY in changes) void sync.status().then((s) => (this.status = s));
+      if (SYNC_STATUS_KEY in changes) {
+        void sync.status().then((s) => {
+          // Neu geholte Bilder (Hintergrund, Symbole) gleich zeigen, nicht erst nach einem Neustart.
+          if (s.lastResult?.imagesIn && s.lastSuccess !== this.status.lastSuccess) assetUrls.retryMissing();
+          this.status = s;
+        });
+      }
     });
     setInterval(() => (this.now = Date.now()), 30_000);
   }

@@ -84,10 +84,14 @@ try {
   await page.locator('[data-tab="more"]').tap();
   await page.waitForSelector('[data-action="sync-now"]');
   await shot('06-mehr');
-  await page.locator('[data-action="appearance"]').tap();
-  await page.waitForSelector('.sheet .size');
+  const themes = [];
+  for (let i = 0; i < 3; i++) {
+    await page.locator('[data-action="theme"]').tap();
+    themes.push(await page.locator('[data-action="theme"]').getAttribute('data-theme'));
+  }
+  if (new Set(themes).size !== 3) throw new Error(`Darstellungsknopf wechselt nicht durch alle drei: ${themes.join(', ')}`);
   await shot('07-darstellung');
-  step('Mehr und Darstellung');
+  step(`Mehr und Darstellung (${themes.join(', ')})`);
 
   if (errors.length) throw new Error(`Fehler auf der Seite:\n${errors.join('\n')}`);
   console.log('Telefon in WebKit: in Ordnung');

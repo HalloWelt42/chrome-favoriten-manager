@@ -67,7 +67,7 @@
     display: flex;
     flex-direction: column;
     max-height: calc(100dvh - 56px - env(safe-area-inset-top));
-    padding: 0 12px max(16px, env(safe-area-inset-bottom));
+    padding: 0 12px 16px;
     border-top: 1px solid var(--line);
     border-radius: 14px 14px 0 0;
     /* Deckender als die Glasfläche: bleibt lesbar, auch wo die Unschärfe fehlt. */
