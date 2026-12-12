@@ -6,7 +6,7 @@
 export const de = {
   extName: 'FavGrid: Speed Dial & Favoriten',
   extNameDev: 'FavGrid Dev',
-  extDescription: 'Eleganter Speed Dial mit Glas-Optik. Favoriten als App-Icons organisieren - 100% lokal, kein Tracking.',
+  extDescription: 'Speed Dial mit Glas-Optik: Favoriten als App-Icons, lokal gespeichert, optional verschlüsselter Sync. Kein Konto, kein Tracking.',
   commandAddCurrentPage: 'Aktuelle Seite zu FavGrid hinzufügen',
   addToFavGrid: 'Zu FavGrid hinzufügen',
   defaultGroupName: 'Favoriten',
@@ -651,7 +651,7 @@ export const de = {
 export const en: Record<keyof typeof de, string> = {
   extName: 'FavGrid: Speed Dial & Favorites',
   extNameDev: 'FavGrid Dev',
-  extDescription: 'Elegant speed dial with a glass look. Organize favorites as app icons - 100% local, no tracking.',
+  extDescription: 'Speed dial with a glass look: favorites as app icons, stored locally, optional encrypted sync. No account, no tracking.',
   commandAddCurrentPage: 'Add current page to FavGrid',
   addToFavGrid: 'Add to FavGrid',
   defaultGroupName: 'Favorites',
