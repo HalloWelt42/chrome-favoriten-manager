@@ -119,7 +119,8 @@
 <style>
   .search {
     position: relative;
-    width: min(680px, 100%);
+    justify-self: center;
+    width: min(640px, 100%);
     z-index: 20;
   }
 
@@ -135,9 +136,9 @@
 
   input {
     width: 100%;
-    height: 52px;
+    height: 46px;
     padding: 0 48px;
-    border-radius: 26px;
+    border-radius: 10px;
     border: 1px solid var(--line);
     background: var(--surface);
     backdrop-filter: var(--glass);
@@ -152,8 +153,7 @@
 
   input:focus {
     outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+    background: var(--surface-raised);
   }
 
   .clear {

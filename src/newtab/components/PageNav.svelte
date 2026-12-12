@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Seitenwahl: Punkte bei wenigen Seiten, nummerierte Knöpfe mit Lücken bei vielen.
+   * Seitenwahl: nummerierte Knöpfe (bei vielen Seiten mit Lücken), auf Wunsch mit Pfeilen.
    * Während ein Favorit gezogen wird, werden die Seiten zu großen Ablagezielen; Verweilen
    * über einer Seite blättert dorthin (reorder, erkannt über data-page-target).
    */
@@ -9,7 +9,7 @@
   import { reorder } from '../reorder.svelte';
   import { app } from '../state.svelte';
 
-  const MAX_DOTS = 12;
+  const MAX_NUMBERS = 12;
 
   const page = $derived(app.pageSlice.page);
   const count = $derived(app.pageSlice.pageCount);
@@ -26,8 +26,9 @@
     return out;
   });
 
-  const targets = $derived(count <= MAX_DOTS ? Array.from({ length: count }, (_, i) => i) : compact);
-  const perItems = $derived(itemsPerPage(app.perPage, !app.searching));
+  const targets = $derived(count <= MAX_NUMBERS ? Array.from({ length: count }, (_, i) => i) : compact);
+  const arrows = $derived(app.settings.navigation.showArrows);
+  const perItems = $derived(itemsPerPage(app.perPage, app.arrangeable));
 
   function onPage(index: number): number {
     return Math.max(0, Math.min(perItems, app.visibleList.length - index * perItems));
@@ -45,18 +46,24 @@
         </span>
       {/if}
     {/each}
-  {:else if count > 1 && count <= MAX_DOTS}
-    {#each { length: count } as _, index (index)}
-      <button type="button" class="dot" class:active={index === page} title={t('pageN', index + 1)} aria-label={t('pageN', index + 1)} onclick={() => app.goToPage(index)}></button>
-    {/each}
-  {:else if count > MAX_DOTS}
-    {#each compact as entry, index (index)}
+  {:else if count > 1}
+    {#if arrows}
+      <button type="button" class="num" disabled={page === 0} title={t('prevPage')} aria-label={t('prevPage')} onclick={() => app.prevPage()}>
+        <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+      </button>
+    {/if}
+    {#each targets as entry, index (index)}
       {#if entry === null}
         <span class="gap">...</span>
       {:else}
-        <button type="button" class="num" class:active={entry === page} title={t('pageN', entry + 1)} onclick={() => app.goToPage(entry)}>{entry + 1}</button>
+        <button type="button" class="num" class:active={entry === page} aria-current={entry === page ? 'page' : undefined} title={t('pageN', entry + 1)} onclick={() => app.goToPage(entry)}>{entry + 1}</button>
       {/if}
     {/each}
+    {#if arrows}
+      <button type="button" class="num" disabled={page >= count - 1} title={t('nextPage')} aria-label={t('nextPage')} onclick={() => app.nextPage()}>
+        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+      </button>
+    {/if}
   {/if}
 </div>
 
@@ -70,46 +77,37 @@
     padding: 6px 0;
   }
 
-  .dot {
-    width: 12px;
-    height: 12px;
-    padding: 0;
-    border: none;
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--label-color) 40%, transparent);
-    transition: width var(--t-med), background var(--t-fast);
-  }
-
-  .dot:hover {
-    background: color-mix(in srgb, var(--label-color) 70%, transparent);
-  }
-
-  .dot.active {
-    width: 32px;
-    background: var(--accent);
-  }
-
   .num {
-    min-width: 36px;
+    min-width: 34px;
     height: 34px;
-    padding: 0 8px;
+    padding: 0 10px;
     border-radius: var(--radius-s);
-    border: 1px solid var(--line);
+    border: none;
     background: var(--surface);
     backdrop-filter: var(--glass);
     color: var(--text-muted);
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
 
-  .num:hover {
+  .num:focus-visible {
+    outline: none;
+  }
+
+  .num:focus-visible,
+  .num:hover:not(:disabled) {
     color: var(--text);
-    background: color-mix(in srgb, var(--label-color) 14%, var(--surface));
+    background: var(--surface-select);
   }
 
   .num.active {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-contrast);
+    background: var(--surface-select);
+    color: var(--text);
+  }
+
+  .num:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
 
   /* Beim Ziehen gleich hoch wie sonst, damit das Raster nicht rutscht. */

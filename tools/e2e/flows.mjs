@@ -59,7 +59,7 @@ try {
   await other.waitForSelector('.tile');
 
   // 1. Hinzufügen mit Titel und Icon von der Seite
-  await page.locator('.groupbar .tab', { hasText: 'Zeitz' }).click();
+  await page.locator('.sidebar .entry.group', { hasText: 'Zeitz' }).click();
   await page.locator('.grid .add').click();
   await page.locator('.dialog input[type=text]').first().fill(SITE);
   await page.locator('.dialog input[type=text]').nth(1).click();
@@ -72,7 +72,7 @@ try {
   const added = data.favorites.find((f) => f.url === SITE);
   check('Favorit gespeichert', !!added);
   check('Icon automatisch gefunden', !!added?.icon.ref, added?.icon.origin ?? '');
-  check('Zweiter Tab sieht neuen Favoriten', (await other.locator('.groupbar .tab', { hasText: 'Zeitz' }).locator('.count').textContent()) === '2');
+  check('Zweiter Tab sieht neuen Favoriten', (await other.locator('.sidebar .entry.group', { hasText: 'Zeitz' }).locator('.count').textContent()) === '2');
 
   // 2. Icon im Dialog wählen
   const tile = page.locator('.tile', { hasText: 'Testdienst' });
@@ -91,11 +91,11 @@ try {
   check('Gewähltes Icon ist eigenes Icon', chosen?.icon.mode === 'custom' && chosen.icon.ref !== added?.icon.ref);
 
   // 3. Gruppe anlegen, Favorit hinein, Gruppe in den Papierkorb, wiederherstellen
-  await page.locator('.groupbar > .icon-btn').last().click();
+  await page.locator('[data-action="new-group"]').click();
   await page.locator('.dialog input[type=text]').fill('Testgruppe');
   await page.locator('.dialog footer button', { hasText: 'Speichern' }).click();
   await page.waitForTimeout(400);
-  await page.locator('.groupbar .tab', { hasText: 'Zeitz' }).click();
+  await page.locator('.sidebar .entry.group', { hasText: 'Zeitz' }).click();
   await page.locator('.tile', { hasText: 'Testdienst' }).click({ button: 'right' });
   await page.locator('.menu button', { hasText: 'Verschieben nach' }).hover();
   await page.locator('.menu.sub button', { hasText: 'Testgruppe' }).click();
@@ -103,13 +103,13 @@ try {
   data = await lib();
   const group = data.groups.find((g) => g.name === 'Testgruppe');
   check('Favorit verschoben', data.favorites.find((f) => f.url === SITE)?.groupId === group?.id);
-  await page.locator('.groupbar .tab', { hasText: 'Testgruppe' }).click({ button: 'right' });
+  await page.locator('.sidebar .entry.group', { hasText: 'Testgruppe' }).click({ button: 'right' });
   await page.locator('.menu button', { hasText: 'Gruppe in den Papierkorb' }).click();
   await page.locator('.dialog footer button', { hasText: 'Gruppe in den Papierkorb' }).click();
   await page.waitForTimeout(400);
   data = await lib();
   check('Gruppe samt Favorit im Papierkorb', !data.groups.some((g) => g.name === 'Testgruppe') && data.trash.some((e) => e.kind === 'group' && e.favorites.length === 1));
-  await page.locator('.bottombar .icon-btn').nth(4).click();
+  await page.locator('[data-action="trash"]').click();
   await page.locator('.dialog li button', { hasText: 'Wiederherstellen' }).first().click();
   await page.waitForTimeout(400);
   data = await lib();
@@ -118,7 +118,7 @@ try {
   await page.keyboard.press('Escape');
 
   // 4. Umsortieren per Ziehen (eigene Reihenfolge)
-  await page.locator('.groupbar .tab', { hasText: 'Selfhosted' }).click();
+  await page.locator('.sidebar .entry.group', { hasText: 'Selfhosted' }).click();
   await page.waitForTimeout(300);
   const before = await page.locator('.tile .label').allTextContents();
   await page.locator('.tile').nth(0).dragTo(page.locator('.tile').nth(2));
@@ -127,7 +127,7 @@ try {
   check('Ziehen sortiert um', after[2] === before[0] && after[0] === before[1], `${before.slice(0, 3)} -> ${after.slice(0, 3)}`);
 
   // 5. Einstellung bleibt nach Neuladen
-  await page.locator('.bottombar .icon-btn').first().click();
+  await page.locator('[data-action="settings"]').click();
   await page.locator('aside.panel .tabs button', { hasText: 'Raster' }).click();
   const slider = page.locator('aside.panel input[type=range]').first();
   await slider.fill('7');
@@ -140,7 +140,7 @@ try {
 
   // 6. Sicherungsstand zurückholen
   const countBefore = data.favorites.length;
-  await page.locator('.bottombar .icon-btn').nth(4).click();
+  await page.locator('[data-action="trash"]').click();
   await page.locator('.dialog header .extra button').click();
   await page.locator('.dialog footer button', { hasText: 'Jetzt sichern' }).click();
   await page.waitForTimeout(600);
@@ -149,7 +149,7 @@ try {
   await page.locator('.tile .action.trash').first().click();
   await page.waitForTimeout(300);
   check('Favorit gelöscht', (await lib()).favorites.length === countBefore - 1);
-  await page.locator('.bottombar .icon-btn').nth(4).click();
+  await page.locator('[data-action="trash"]').click();
   await page.locator('.dialog header .extra button').click();
   await page.waitForTimeout(400);
   await page.locator('.dialog li', { hasText: 'Von Hand' }).locator('button').click();
@@ -160,7 +160,7 @@ try {
   await page.keyboard.press('Escape');
 
   // 7. Adressliste einspielen
-  await page.locator('.bottombar .icon-btn').first().click();
+  await page.locator('[data-action="settings"]').click();
   await page.locator('aside.panel .tabs button', { hasText: 'Daten' }).click();
   await page.locator('aside.panel textarea').fill(`https://example.org/neu-eins\nhttps://example.org/neu-zwei\n${SITE}\nkeine adresse`);
   await page.locator('aside.panel button', { hasText: 'Prüfen' }).click();
@@ -175,7 +175,7 @@ try {
   // 8. Papierkorb endgültig leeren (mit Bestätigung)
   await page.locator('.tile').first().hover();
   await page.locator('.tile .action.trash').first().click();
-  await page.locator('.bottombar .icon-btn').nth(4).click();
+  await page.locator('[data-action="trash"]').click();
   await page.locator('.dialog footer button', { hasText: 'Papierkorb leeren' }).click();
   await shot(page, '31-papierkorb-leeren');
   await page.locator('.dialog .confirm button', { hasText: 'Endgültig entfernen' }).click();

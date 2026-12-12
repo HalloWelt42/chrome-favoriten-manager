@@ -117,7 +117,7 @@ class Reorder {
     this.grab = { dx: x - rect.left, dy: y - rect.top };
     this.from = app.visibleList.findIndex((f) => f.id === press.favorite.id);
     this.target = Math.max(0, this.from);
-    this.sortable = !app.searching && app.settings.view.sort === 'manual';
+    this.sortable = app.arrangeable && app.settings.view.sort === 'manual';
     this.ghost = { x: rect.left, y: rect.top, width: rect.width };
     this.active = press.favorite;
     document.documentElement.classList.add('reordering');
@@ -155,7 +155,7 @@ class Reorder {
   }
 
   private get perItems(): number {
-    return itemsPerPage(app.perPage, !app.searching);
+    return itemsPerPage(app.perPage, app.arrangeable);
   }
 
   private get lastIndex(): number {
@@ -201,7 +201,7 @@ class Reorder {
     app.goToPage(page);
     if (!this.sortable) return;
     const shown = app.pageSlice.page;
-    const slotPage = pageOfIndex(this.target, app.perPage, !app.searching);
+    const slotPage = pageOfIndex(this.target, app.perPage, app.arrangeable);
     if (shown > slotPage) this.target = this.clampTarget(shown * this.perItems);
     else if (shown < slotPage) this.target = this.clampTarget((shown + 1) * this.perItems - 1);
   }
@@ -254,7 +254,7 @@ class Reorder {
 
   /** Ob die Reihenfolge gerade geändert werden kann (eigene Sortierung, keine Suche). */
   get canReorder(): boolean {
-    return !app.searching && app.settings.view.sort === 'manual';
+    return app.arrangeable && app.settings.view.sort === 'manual';
   }
 
   /** Verschiebt um delta Plätze; ganze Seiten über pageStep. */
@@ -281,7 +281,7 @@ class Reorder {
   }
 
   private announce(index: number): void {
-    this.announcement = t('reorderAnnounce', index + 1, app.visibleList.length, pageOfIndex(index, app.perPage, true) + 1);
+    this.announcement = t('reorderAnnounce', index + 1, app.visibleList.length, pageOfIndex(index, app.perPage, app.arrangeable) + 1);
   }
 }
 

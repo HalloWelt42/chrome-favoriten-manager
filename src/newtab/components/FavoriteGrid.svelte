@@ -12,6 +12,7 @@
   import FavIcon from '../../ui/FavIcon.svelte';
   import { arrange } from '../arrange';
   import { EDGE_FLIP_MS, reorder } from '../reorder.svelte';
+  import { SMART_META } from '../smartMeta';
   import { app } from '../state.svelte';
   import FavoriteTile from './FavoriteTile.svelte';
   import TileSlot from './TileSlot.svelte';
@@ -35,7 +36,9 @@
     const width = grid.offsetWidth;
     const height = grid.offsetHeight;
     if (!width || !height) return;
-    scale = Math.min(1, viewport.clientWidth / width, viewport.clientHeight / height);
+    // Die Beschriftung ragt je Seite um gut einen halben Abstand über die äußeren Kacheln hinaus.
+    const overhang = parseFloat(getComputedStyle(grid).columnGap) || 0;
+    scale = Math.min(1, viewport.clientWidth / (width + overhang), viewport.clientHeight / height);
   }
 
   $effect(() => {
@@ -56,7 +59,7 @@
     return () => el.removeEventListener('wheel', onwheel);
   });
 
-  const withAdd = $derived(!app.searching);
+  const withAdd = $derived(app.arrangeable);
   const perItems = $derived(itemsPerPage(app.perPage, withAdd));
   const entries = $derived(arrange(app.visibleList, reorder.active?.id ?? null, reorder.target));
   const slice = $derived(paginate(entries, app.page, app.perPage, withAdd));
@@ -121,7 +124,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="viewport" bind:this={viewport} {ontouchstart} {ontouchend}>
-  {#key `${app.currentGroup?.id}:${slice.page}:${app.searching}`}
+  {#key `${app.viewKey}:${slice.page}:${app.searching}`}
     <div class="grid" data-grid bind:this={grid} style:transform={scale < 1 ? `scale(${scale})` : null} in:pageIn>
       {#if withAdd}
         <button type="button" class="add" data-entry-add={slice.page} title={t('addFavoriteTitle')} onclick={addHere}>
@@ -165,7 +168,7 @@
       <p>{t('searchNoResults')}</p>
     </div>
   {:else if !app.searching && app.groupFavorites.length === 0}
-    <p class="empty-hint">{t('groupEmpty')}</p>
+    <p class="empty-hint">{app.view.kind === 'smart' ? SMART_META[app.view.smart].empty() : t('groupEmpty')}</p>
   {/if}
   <div class="visually-hidden" aria-live="polite">{reorder.announcement}</div>
 </div>

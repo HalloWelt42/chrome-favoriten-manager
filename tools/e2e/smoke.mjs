@@ -47,7 +47,7 @@ try {
   check('Altdaten unangetastet', stored.oldFavorites === legacy.favorites.length);
   check('Hintergrundbild übernommen', stored.bg === 'asset');
 
-  const tabs = await page.locator('.groupbar .tab').count();
+  const tabs = await page.locator('.sidebar .entry.group').count();
   check('Gruppenleiste zeigt alle Gruppen', tabs === legacy.groups.length, String(tabs));
   await page.waitForTimeout(800);
   await page.screenshot({ path: join(shots, '01-start.png') });
@@ -59,7 +59,7 @@ try {
   await page.locator('.tile .action.trash').first().click();
   await page.waitForSelector('.toast .action');
   await page.screenshot({ path: join(shots, '02-geloescht.png') });
-  const trashBadge = await page.locator('.bottombar .badge').textContent().catch(() => '');
+  const trashBadge = await page.locator('.sidebar [data-action="trash"] .count').textContent().catch(() => '');
   check('Löschen legt in den Papierkorb', trashBadge?.trim() === '1', `Zähler ${trashBadge}`);
   await page.locator('.toast .action').click();
   await page.waitForTimeout(500);
@@ -75,7 +75,7 @@ try {
   await page.locator('#search-input').fill('');
 
   // Gruppe wechseln
-  await page.locator('.groupbar .tab', { hasText: 'Selfhosted' }).click();
+  await page.locator('.sidebar .entry.group', { hasText: 'Selfhosted' }).click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(shots, '04-selfhosted.png') });
 
@@ -88,7 +88,7 @@ try {
   await page.keyboard.press('Escape');
 
   // Einstellungen
-  await page.locator('.bottombar .icon-btn').first().click();
+  await page.locator('[data-action="settings"]').click();
   await page.waitForSelector('aside.panel');
   await page.waitForTimeout(350);
   await page.screenshot({ path: join(shots, '06-einstellungen.png') });
@@ -100,7 +100,7 @@ try {
   await page.locator('aside.panel .close').click();
 
   // Verwaltung und Doppelte
-  await page.locator('.bottombar .icon-btn').nth(3).click();
+  await page.locator('[data-action="manager"]').click();
   await page.waitForSelector('.dialog');
   await page.waitForTimeout(350);
   await page.screenshot({ path: join(shots, '08-verwaltung.png') });
@@ -110,7 +110,7 @@ try {
   await page.keyboard.press('Escape');
 
   // Papierkorb und Sicherungsstände
-  await page.locator('.bottombar .icon-btn').nth(4).click();
+  await page.locator('[data-action="trash"]').click();
   await page.waitForSelector('.dialog');
   await page.waitForTimeout(350);
   await page.screenshot({ path: join(shots, '10-papierkorb.png') });

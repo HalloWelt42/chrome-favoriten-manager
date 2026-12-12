@@ -7,6 +7,7 @@ import { AutoIconQueue } from '../app/autoIcons';
 import { repository } from '../app/services';
 import { applySettingsPatch, type SettingsPatch } from '../domain/settingsPatch';
 import { countByGroup, defaultGroup, favoritesOfGroup, sortedGroups } from '../domain/library';
+import { smartCounts, smartFavorites, type SmartView } from '../domain/smartViews';
 import type { Favorite, Group, Library, Settings, TrashEntry } from '../domain/types';
 import { paginate, searchFavorites, sortFavorites, type SearchHit } from '../domain/views';
 import { t } from '../i18n';
@@ -22,11 +23,14 @@ export type Dialog =
   | { kind: 'snapshots' }
   | { kind: 'manager'; tab: 'move' | 'duplicates' };
 
+/** Was die Hauptfläche zeigt: eine Gruppe oder eine automatische Gruppe. */
+export type View = { kind: 'group'; groupId: string } | { kind: 'smart'; smart: SmartView };
+
 const SETTINGS_COMMIT_DELAY_MS = 350;
 
 export class NewtabState {
   library = $state<Library | null>(null);
-  currentGroupId = $state('');
+  view = $state<View>({ kind: 'group', groupId: '' });
   page = $state(0);
   /** Text im Suchfeld; das Raster filtert nur bei Live-Suche danach. */
   searchText = $state('');
@@ -43,7 +47,11 @@ export class NewtabState {
   settings = $derived(this.library!.settings);
   groups = $derived(this.library ? sortedGroups(this.library) : []);
   counts = $derived(this.library ? countByGroup(this.library) : new Map<string, number>());
-  currentGroup = $derived(this.groups.find((g) => g.id === this.currentGroupId) ?? this.groups[0]);
+  smartCounts = $derived(this.library ? smartCounts(this.library) : { frequent: 0, recent: 0, home: 0, inbox: 0 });
+  /** Die gezeigte Gruppe; leer, solange eine automatische Gruppe gezeigt wird. */
+  currentGroup = $derived(
+    this.view.kind === 'group' ? (this.groups.find((g) => g.id === (this.view as { groupId: string }).groupId) ?? this.groups[0]) : undefined
+  );
   theme = $derived<'dark' | 'light'>(
     this.settings.theme === 'system' ? (this.systemDark ? 'dark' : 'light') : this.settings.theme
   );
@@ -51,12 +59,22 @@ export class NewtabState {
   query = $derived(this.library && this.settings.search.instantSearch ? this.searchText : '');
   searching = $derived(this.query.trim().length > 0);
   searchHits = $derived<SearchHit[]>(this.library && this.searching ? searchFavorites(this.library, this.query) : []);
-  groupFavorites = $derived(
-    this.library && this.currentGroup ? sortFavorites(favoritesOfGroup(this.library, this.currentGroup.id), this.settings.view.sort) : []
-  );
-  /** Was das Raster zeigt: Suchtreffer oder die aktuelle Gruppe. */
+  /** Favoriten der gezeigten Gruppe oder automatischen Gruppe. */
+  groupFavorites = $derived.by<Favorite[]>(() => {
+    if (!this.library) return [];
+    if (this.view.kind === 'smart') return smartFavorites(this.library, this.view.smart);
+    return this.currentGroup ? sortFavorites(favoritesOfGroup(this.library, this.currentGroup.id), this.settings.view.sort) : [];
+  });
+  /**
+   * Echte Gruppe ohne Suche: nur dann steht die Hinzufügen-Kachel auf jeder Seite und die
+   * Reihenfolge lässt sich (bei manueller Sortierung) ändern.
+   */
+  arrangeable = $derived(!this.searching && this.view.kind === 'group');
+  /** Was das Raster zeigt: Suchtreffer oder die aktuelle Ansicht. */
   visibleList = $derived<Favorite[]>(this.searching ? this.searchHits.map((h) => h.favorite) : this.groupFavorites);
-  pageSlice = $derived(paginate(this.visibleList, this.page, this.perPage, !this.searching));
+  pageSlice = $derived(paginate(this.visibleList, this.page, this.perPage, this.arrangeable));
+  /** Schlüssel der gezeigten Ansicht, für Übergänge beim Wechsel. */
+  viewKey = $derived(this.view.kind === 'group' ? `g:${this.currentGroup?.id ?? ''}` : `s:${this.view.smart}`);
   trashCount = $derived(this.library?.trash.length ?? 0);
 
   async init(): Promise<void> {
@@ -93,10 +111,16 @@ export class NewtabState {
   // -- Auswahl und Blättern ---------------------------------------------------
 
   selectGroup(groupId: string, remember = true): void {
-    this.currentGroupId = groupId;
+    this.view = { kind: 'group', groupId };
     this.page = 0;
     this.searchText = '';
     if (remember && this.settings.startup.lastGroupId !== groupId) void commands.rememberGroup(groupId);
+  }
+
+  selectSmart(smart: SmartView): void {
+    this.view = { kind: 'smart', smart };
+    this.page = 0;
+    this.searchText = '';
   }
 
   goToPage(page: number): void {
@@ -164,7 +188,7 @@ export class NewtabState {
   async trashGroup(group: Group): Promise<void> {
     const entry = await this.run(() => commands.trashGroup(group.id));
     if (!entry) return;
-    if (this.currentGroupId === group.id) this.selectGroup(defaultGroup(this.library!).id);
+    if (this.currentGroup?.id === group.id) this.selectGroup(defaultGroup(this.library!).id);
     this.offerUndo([entry], t('toastGroupMovedToTrash', group.name));
   }
 

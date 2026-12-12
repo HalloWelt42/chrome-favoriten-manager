@@ -24,6 +24,9 @@
   --radius-m: 12px;
   --radius-l: 18px;
   --t-fast: 140ms ease;
+  /* Rahmen: Kopfhöhe und Seitenleiste wachsen mit der Schriftstufe. */
+  --top-height: 72px;
+  --sidebar-width: calc(var(--fs-base) * 16.5);
   --t-med: 240ms ease;
 
   /* Dunkel (Vorgabe) */
@@ -32,6 +35,7 @@
   --surface-solid: #181a22;
   --surface-raised: rgba(38, 40, 52, 0.85);
   --surface-hover: rgba(255, 255, 255, 0.08);
+  --surface-select: rgba(255, 255, 255, 0.18);
   --line: rgba(255, 255, 255, 0.1);
   --line-strong: rgba(255, 255, 255, 0.2);
   --text: #f2f3f7;
@@ -51,6 +55,7 @@
   --surface-solid: #ffffff;
   --surface-raised: rgba(255, 255, 255, 0.95);
   --surface-hover: rgba(0, 0, 0, 0.06);
+  --surface-select: rgba(26, 26, 46, 0.13);
   --line: rgba(0, 0, 0, 0.1);
   --line-strong: rgba(0, 0, 0, 0.22);
   --text: #1b1d26;
@@ -181,4 +186,10 @@ html.reordering,
 html.reordering * {
   cursor: grabbing;
   user-select: none;
+}
+
+@media (max-width: 1000px) {
+  :root {
+    --sidebar-width: 64px;
+  }
 }

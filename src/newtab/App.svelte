@@ -7,13 +7,12 @@
   import ToastHost from '../ui/ToastHost.svelte';
   import AccessHint from './components/AccessHint.svelte';
   import Background from './components/Background.svelte';
-  import BottomBar from './components/BottomBar.svelte';
   import DialogHost from './components/DialogHost.svelte';
   import FavoriteGrid from './components/FavoriteGrid.svelte';
-  import GroupBar from './components/GroupBar.svelte';
-  import PageArrows from './components/PageArrows.svelte';
+  import HeaderTools from './components/HeaderTools.svelte';
   import PageNav from './components/PageNav.svelte';
   import SearchBox from './components/SearchBox.svelte';
+  import Sidebar from './components/Sidebar.svelte';
   import SettingsPanel from './settings/SettingsPanel.svelte';
   import { useKeyboard } from './keyboard';
   import { app } from './state.svelte';
@@ -77,17 +76,18 @@
 {#if app.library}
   <Background />
   <div class="app" class:with-panel={app.settingsOpen}>
-    <header class="top">
-      <SearchBox />
-    </header>
-    <GroupBar />
-    {#if !app.siteAccess && app.settings.icons.autoDetect}<AccessHint />{/if}
-    <main class="stage" aria-label={t('gridLabel')}>
-      <FavoriteGrid />
-      <PageArrows />
-    </main>
-    <PageNav />
-    <BottomBar />
+    <Sidebar />
+    <div class="main">
+      <header class="top">
+        <SearchBox />
+        <HeaderTools />
+      </header>
+      {#if !app.siteAccess && app.settings.icons.autoDetect}<AccessHint />{/if}
+      <main class="stage" aria-label={t('gridLabel')}>
+        <FavoriteGrid />
+      </main>
+      <footer class="pagebar"><PageNav /></footer>
+    </div>
   </div>
   {#if app.settingsOpen}<SettingsPanel />{/if}
   <DialogHost />
@@ -106,21 +106,39 @@
   .app {
     position: relative;
     z-index: 1;
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    height: 100vh;
+  }
+
+  .main {
     display: flex;
     flex-direction: column;
-    height: 100vh;
-    padding: 20px 28px 16px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0 24px 0 32px;
     transition: padding-right var(--t-med);
   }
 
-  .app.with-panel {
+  .app.with-panel .main {
     padding-right: min(480px, 45vw);
   }
 
   .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    flex: none;
+    height: var(--top-height);
+  }
+
+  .pagebar {
+    flex: none;
     display: flex;
+    align-items: center;
     justify-content: center;
-    padding-bottom: 18px;
+    height: 76px;
   }
 
   .stage {

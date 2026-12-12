@@ -14,7 +14,7 @@ await page.waitForSelector('.tile');
 let overflow = [];
 for (const theme of ['dark', 'light']) {
   if (theme === 'light') {
-    await page.locator('.bottombar .icon-btn').nth(2).click();
+    await page.locator('[data-action="theme"]').click();
     await page.waitForTimeout(600);
   }
   for (const [w, h] of SIZES) {
@@ -23,7 +23,7 @@ for (const theme of ['dark', 'light']) {
     await page.screenshot({ path: join(TEST_DIR, 'bilder', `40-${theme}-${w}.png`) });
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight);
     if (wide) overflow.push(`${theme} ${w}`);
-    await page.locator('.bottombar .icon-btn').first().click();
+    await page.locator('[data-action="settings"]').click();
     await page.waitForTimeout(400);
     await page.screenshot({ path: join(TEST_DIR, 'bilder', `41-${theme}-${w}-einstellungen.png`) });
     await page.locator('aside.panel .close').click();
