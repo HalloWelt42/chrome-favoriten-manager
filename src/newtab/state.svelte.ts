@@ -14,7 +14,7 @@ import { hasSiteAccess, onSiteAccessChange } from '../icons/permissions';
 import { toasts } from '../ui/toasts.svelte';
 
 export type Dialog =
-  | { kind: 'favorite'; favoriteId: string | null; groupId: string; focusIcons?: boolean }
+  | { kind: 'favorite'; favoriteId: string | null; groupId: string; focusIcons?: boolean; /** Platz für einen neuen Favoriten in der Gruppe */ index?: number }
   | { kind: 'group'; groupId: string | null }
   | { kind: 'confirm'; title: string; message: string; confirmLabel: string; danger: boolean; onConfirm: () => void | Promise<void> }
   | { kind: 'info'; favoriteId: string }

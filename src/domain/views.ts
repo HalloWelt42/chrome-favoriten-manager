@@ -71,23 +71,25 @@ export interface PageSlice<T> {
 }
 
 /**
- * Schneidet eine Seite aus. Auf der ersten Seite kann ein Platz für die Hinzufügen-Kachel
- * reserviert sein; die Seitenzahl berücksichtigt das.
+ * Schneidet eine Seite aus. Ist ein Platz reserviert, steht auf jeder Seite vorn die
+ * Hinzufügen-Kachel; jede Seite trägt dann einen Eintrag weniger.
  */
 export function paginate<T>(items: readonly T[], page: number, perPage: number, reserveFirstSlot: boolean): PageSlice<T> {
-  const size = Math.max(1, perPage);
-  const reserved = reserveFirstSlot ? 1 : 0;
-  const pageCount = Math.max(1, Math.ceil((items.length + reserved) / size));
+  const perItems = itemsPerPage(perPage, reserveFirstSlot);
+  const pageCount = Math.max(1, Math.ceil(items.length / perItems));
   const current = Math.max(0, Math.min(page, pageCount - 1));
-  const start = current === 0 ? 0 : current * size - reserved;
-  const count = current === 0 ? size - reserved : size;
-  return { items: items.slice(start, start + count), page: current, pageCount };
+  const start = current * perItems;
+  return { items: items.slice(start, start + perItems), page: current, pageCount };
+}
+
+/** Wie viele Einträge eine Seite trägt (die Hinzufügen-Kachel abgezogen). */
+export function itemsPerPage(perPage: number, reserveFirstSlot: boolean): number {
+  return Math.max(1, Math.max(1, perPage) - (reserveFirstSlot ? 1 : 0));
 }
 
 /** Seite, auf der ein Eintrag mit gegebenem Index liegt (passend zu paginate). */
 export function pageOfIndex(index: number, perPage: number, reserveFirstSlot: boolean): number {
-  const reserved = reserveFirstSlot ? 1 : 0;
-  return Math.floor((index + reserved) / Math.max(1, perPage));
+  return Math.floor(Math.max(0, index) / itemsPerPage(perPage, reserveFirstSlot));
 }
 
 export interface DuplicateSet {

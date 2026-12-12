@@ -8,6 +8,8 @@ export interface MenuItem {
   submenu?: MenuItem[];
   separatorBefore?: boolean;
   title?: string;
+  /** Gerade ohne Wirkung (etwa schon am Anfang): sichtbar, aber gesperrt. */
+  disabled?: boolean;
 }
 
 export interface OpenMenu {

@@ -13,7 +13,7 @@
   {@const d = app.dialog}
   {#key d}
     {#if d.kind === 'favorite'}
-      <FavoriteDialog favoriteId={d.favoriteId} groupId={d.groupId} focusIcons={d.focusIcons} />
+      <FavoriteDialog favoriteId={d.favoriteId} groupId={d.groupId} focusIcons={d.focusIcons} index={d.index} />
     {:else if d.kind === 'group'}
       <GroupDialog groupId={d.groupId} />
     {:else if d.kind === 'confirm'}

@@ -2,24 +2,23 @@
   /**
    * Eine Kachel. Klick öffnet, Mittelklick öffnet im Hintergrund, Rechtsklick zeigt das Menü.
    * Beim Überfahren erscheinen Bearbeiten und Papierkorb; Löschen ist immer rückgängig machbar.
+   * Ziehen übernimmt reorder (Zeigerereignisse); mit Alt und Pfeilen oder Bild auf/ab rückt die
+   * Kachel per Tastatur.
    */
   import type { Favorite } from '../../domain/types';
   import { favoriteName, truncate } from '../../domain/views';
   import { t } from '../../i18n';
   import FavIcon from '../../ui/FavIcon.svelte';
   import { menu } from '../../ui/menu.svelte';
-  import { DRAG_FAVORITE, dragState } from '../drag.svelte';
   import { editFavorite, favoriteMenu } from '../menus';
+  import { reorder } from '../reorder.svelte';
   import { app } from '../state.svelte';
 
   interface Props {
     favorite: Favorite;
-    reorderable: boolean;
-    ondropon: (draggedId: string, target: Favorite) => void;
   }
 
-  let { favorite, reorderable, ondropon }: Props = $props();
-  let dropping = $state(false);
+  let { favorite }: Props = $props();
 
   const name = $derived(favoriteName(favorite));
   const labels = $derived(app.settings.labels);
@@ -37,26 +36,23 @@
     app.openInBackground(favorite);
   }
 
-  function onDragStart(event: DragEvent): void {
-    event.dataTransfer?.setData(DRAG_FAVORITE, favorite.id);
-    event.dataTransfer?.setData('text/uri-list', favorite.url);
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copyMove';
-    dragState.favoriteId = favorite.id;
-  }
-
-  function onDragOver(event: DragEvent): void {
-    if (!reorderable || !dragState.favoriteId || dragState.favoriteId === favorite.id) return;
+  /** Alt mit Pfeilen rückt um einen Platz oder eine Reihe, Alt mit Bild auf/ab um eine Seite. */
+  function onkeydown(event: KeyboardEvent): void {
+    if (!event.altKey || !reorder.canReorder) return;
+    const columns = app.settings.grid.columns;
+    const steps: Record<string, number> = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -columns,
+      ArrowDown: columns,
+      PageUp: -reorder.pageStep,
+      PageDown: reorder.pageStep
+    };
+    const delta = steps[event.key];
+    if (delta === undefined) return;
     event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-    dropping = true;
-  }
-
-  function onDrop(event: DragEvent): void {
-    event.preventDefault();
-    dropping = false;
-    const dragged = event.dataTransfer?.getData(DRAG_FAVORITE);
-    if (dragged && dragged !== favorite.id) ondropon(dragged, favorite);
-    dragState.reset();
+    event.stopPropagation();
+    void reorder.moveBy(favorite, delta);
   }
 
   function stop(event: Event, action: () => void): void {
@@ -69,19 +65,16 @@
 <a
   class="tile"
   class:label-above={labels.position === 'above'}
-  class:dropping
-  class:dragging={dragState.favoriteId === favorite.id}
   href={favorite.url}
-  draggable="true"
+  draggable="false"
+  data-favorite-id={favorite.id}
   title={tooltip}
+  aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown Alt+PageUp Alt+PageDown"
   {onclick}
   {onauxclick}
+  {onkeydown}
+  onpointerdown={(e) => reorder.pointerDown(e, favorite, e.currentTarget)}
   oncontextmenu={(e) => menu.open(e, favoriteMenu(favorite))}
-  ondragstart={onDragStart}
-  ondragend={() => { dragState.reset(); dropping = false; }}
-  ondragover={onDragOver}
-  ondragleave={() => (dropping = false)}
-  ondrop={onDrop}
 >
   <span class="icon" class:shadow>
     <span class="image">
@@ -113,6 +106,13 @@
     color: inherit;
     border-radius: var(--tile-radius);
     transition: transform var(--t-fast), opacity var(--t-fast);
+    user-select: none;
+    -webkit-user-drag: none;
+    touch-action: manipulation;
+  }
+
+  .tile :global(img) {
+    -webkit-user-drag: none;
   }
 
   .tile.label-above {
@@ -121,10 +121,6 @@
 
   .tile:hover {
     transform: translateY(-3px);
-  }
-
-  .tile.dragging {
-    opacity: 0.35;
   }
 
   .icon {
@@ -139,22 +135,20 @@
     backdrop-filter: blur(var(--tile-blur));
     border: 1px solid rgba(255, 255, 255, var(--tile-border));
     box-shadow: 0 8px 32px rgba(0, 0, 0, var(--tile-shadow));
-    transition: border-color var(--t-fast), box-shadow var(--t-fast);
+    transition: background var(--t-fast);
   }
 
   .icon.shadow {
     box-shadow: 0 8px 32px rgba(0, 0, 0, var(--tile-shadow)), 0 4px 16px rgba(0, 0, 0, 0.15);
   }
 
-  .tile:hover .icon {
-    border-color: color-mix(in srgb, var(--accent) 70%, transparent);
-    box-shadow: 0 10px 34px rgba(0, 0, 0, var(--tile-shadow)), 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+  .tile:hover .icon,
+  .tile:focus-visible .icon {
+    background: color-mix(in srgb, var(--label-color) 16%, var(--tile-bg));
   }
 
-  .dropping .icon {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 60%, transparent);
-    transform: scale(1.06);
+  .tile:focus-visible {
+    outline: none;
   }
 
   .image {

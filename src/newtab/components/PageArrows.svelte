@@ -1,14 +1,15 @@
 <script lang="ts">
-  /** Blätterpfeile am linken und rechten Rand der Rasterfläche. */
+  /** Blätterpfeile am linken und rechten Rand der Rasterfläche; beim Ziehen übernehmen die Blätterränder. */
   import { t } from '../../i18n';
   import IconButton from '../../ui/IconButton.svelte';
+  import { reorder } from '../reorder.svelte';
   import { app } from '../state.svelte';
 
   const page = $derived(app.pageSlice.page);
   const count = $derived(app.pageSlice.pageCount);
 </script>
 
-{#if app.settings.navigation.showArrows && count > 1}
+{#if app.settings.navigation.showArrows && count > 1 && !reorder.active}
   <div class="arrow left" class:hidden={page === 0}>
     <IconButton icon="fa-solid fa-chevron-left" size="l" title={t('prevPage')} onclick={() => app.prevPage()} />
   </div>

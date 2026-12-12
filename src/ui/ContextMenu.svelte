@@ -64,7 +64,7 @@
     {#each menu.current.items as item, index (index)}
       {#if item.separatorBefore}<div class="sep" role="separator"></div>{/if}
       <div class="entry" role="none" onmouseenter={(e) => { if (item.submenu) { placeSub(e.currentTarget); openSub = index; } }}>
-        <button type="button" role="menuitem" class:danger={item.danger} title={item.title} onclick={(e) => { if (item.submenu) placeSub(e.currentTarget.parentElement!); activate(item, index); }}>
+        <button type="button" role="menuitem" class:danger={item.danger} title={item.title} disabled={item.disabled} onclick={(e) => { if (item.submenu) placeSub(e.currentTarget.parentElement!); activate(item, index); }}>
           <i class={item.icon} aria-hidden="true"></i>
           <span>{item.label}</span>
           {#if item.submenu}<i class="fa-solid fa-chevron-right arrow" aria-hidden="true"></i>{/if}
@@ -72,7 +72,7 @@
         {#if item.submenu && openSub === index}
           <div class="menu sub" class:left={subLeft} class:up={subUp} style:max-height="{subMax}px" role="menu">
             {#each item.submenu as sub, s (s)}
-              <button type="button" role="menuitem" onclick={() => activate(sub, s)}>
+              <button type="button" role="menuitem" disabled={sub.disabled} onclick={() => activate(sub, s)}>
                 <i class={sub.icon} aria-hidden="true"></i>
                 <span>{sub.label}</span>
               </button>
@@ -130,8 +130,13 @@
     text-align: left;
   }
 
-  button:hover {
+  button:hover:not(:disabled) {
     background: var(--surface-hover);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
 
   button i:first-child {

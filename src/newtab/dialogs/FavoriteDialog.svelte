@@ -16,10 +16,12 @@
   interface Props {
     favoriteId: string | null;
     groupId: string;
+    /** Platz des neuen Favoriten in der Gruppe (Hinzufügen-Kachel einer Seite); sonst ans Ende. */
+    index?: number;
     focusIcons?: boolean;
   }
 
-  let { favoriteId, groupId, focusIcons = false }: Props = $props();
+  let { favoriteId, groupId, focusIcons = false, index }: Props = $props();
 
   const existing: Favorite | null = app.library?.favorites.find((f) => f.id === favoriteId) ?? null;
 
@@ -74,7 +76,9 @@
         await commands.updateFavorite(existing.id, icon ? { ...fields, icon } : fields);
         toasts.show(t('toastFavoriteSaved'));
       } else {
-        const created = await commands.addFavorite(icon ? { ...fields, icon } : fields);
+        // Der Platz gilt nur in der Gruppe, aus der die Kachel kam; sonst ans Ende der neuen Gruppe.
+        const at = targetGroup === groupId ? index : undefined;
+        const created = await commands.addFavorite(icon ? { ...fields, icon } : fields, at);
         toasts.show(t('toastFavoriteAdded'));
         if (!icon) app.autoIcons.enqueue([created], true);
       }

@@ -4,6 +4,7 @@ import type { Favorite, Group } from '../domain/types';
 import { t } from '../i18n';
 import type { MenuItem } from '../ui/menu.svelte';
 import { toasts } from '../ui/toasts.svelte';
+import { reorder } from './reorder.svelte';
 import { app } from './state.svelte';
 
 export function favoriteMenu(fav: Favorite): MenuItem[] {
@@ -34,12 +35,26 @@ export function favoriteMenu(fav: Favorite): MenuItem[] {
     });
   }
   if (moveTargets.length > 0) items.push({ label: t('menuMoveTo'), icon: 'fa-solid fa-folder-open', submenu: moveTargets });
+  if (reorder.canReorder) items.push({ label: t('menuPosition'), icon: 'fa-solid fa-arrows-up-down-left-right', submenu: positionMenu(fav) });
   items.push(
     { label: t('menuDuplicate'), icon: 'fa-regular fa-clone', run: () => app.run(() => commands.duplicateFavorite(fav.id), t('toastDuplicated')) },
     { label: t('menuInfo'), icon: 'fa-solid fa-circle-info', run: () => void (app.dialog = { kind: 'info', favoriteId: fav.id }) },
     { label: t('menuTrash'), icon: 'fa-regular fa-trash-can', danger: true, separatorBefore: true, run: () => app.trashFavorites([fav.id]) }
   );
   return items;
+}
+
+/** Umsortieren ohne Ziehen: der Weg mit einem einfachen Klick (WCAG 2.2, 2.5.7). */
+function positionMenu(fav: Favorite): MenuItem[] {
+  const index = app.visibleList.findIndex((f) => f.id === fav.id);
+  const last = app.visibleList.length - 1;
+  const step = reorder.pageStep;
+  return [
+    { label: t('menuMoveFirst'), icon: 'fa-solid fa-backward-step', disabled: index <= 0, run: () => reorder.moveTo(fav, 0) },
+    { label: t('menuMovePrevPage'), icon: 'fa-solid fa-backward', disabled: index < step, run: () => reorder.moveBy(fav, -step) },
+    { label: t('menuMoveNextPage'), icon: 'fa-solid fa-forward', disabled: last - index < step, run: () => reorder.moveBy(fav, step) },
+    { label: t('menuMoveLast'), icon: 'fa-solid fa-forward-step', disabled: index >= last, run: () => reorder.moveTo(fav, last) }
+  ];
 }
 
 export function groupMenu(group: Group): MenuItem[] {

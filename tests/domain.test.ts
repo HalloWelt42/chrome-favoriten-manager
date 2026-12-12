@@ -6,7 +6,7 @@ import { normalizeLibrary } from '../src/data/normalize';
 import { LibraryRepository } from '../src/data/repository';
 import { selectExpired, type SnapshotInfo } from '../src/data/snapshots';
 import { addFavorite, applyAutoIcon, moveFavoriteWithinGroup, restoreFromTrash, trashFavorites } from '../src/domain/library';
-import { paginate } from '../src/domain/views';
+import { pageOfIndex, paginate } from '../src/domain/views';
 import type { Library } from '../src/domain/types';
 
 function library(urls: string[]): Library {
@@ -64,12 +64,28 @@ describe('Reihenfolge', () => {
     expect(order(lib)).toEqual(['https://c/', 'https://b/', 'https://a/']);
   });
 
-  it('Seiten berücksichtigen die Hinzufügen-Kachel', () => {
+  it('jede Seite hat vorn Platz für die Hinzufügen-Kachel', () => {
     const items = Array.from({ length: 10 }, (_, i) => i);
     expect(paginate(items, 0, 4, true).items).toEqual([0, 1, 2]);
-    expect(paginate(items, 1, 4, true).items).toEqual([3, 4, 5, 6]);
-    expect(paginate(items, 2, 4, true).items).toEqual([7, 8, 9]);
-    expect(paginate(items, 9, 4, true).page).toBe(2);
+    expect(paginate(items, 1, 4, true).items).toEqual([3, 4, 5]);
+    expect(paginate(items, 2, 4, true).items).toEqual([6, 7, 8]);
+    expect(paginate(items, 3, 4, true).items).toEqual([9]);
+    expect(paginate(items, 9, 4, true).page).toBe(3);
+    expect(paginate(items, 0, 4, true).pageCount).toBe(4);
+  });
+
+  it('ohne Hinzufügen-Kachel (Suche) trägt jede Seite volle Zahl', () => {
+    const items = Array.from({ length: 10 }, (_, i) => i);
+    expect(paginate(items, 1, 4, false).items).toEqual([4, 5, 6, 7]);
+    expect(paginate(items, 0, 4, false).pageCount).toBe(3);
+  });
+
+  it('eine volle Seite erzeugt keine leere Folgeseite', () => {
+    const items = Array.from({ length: 6 }, (_, i) => i);
+    expect(paginate(items, 0, 4, true).pageCount).toBe(2);
+    expect(paginate([], 0, 4, true).pageCount).toBe(1);
+    expect(pageOfIndex(5, 4, true)).toBe(1);
+    expect(pageOfIndex(6, 4, true)).toBe(2);
   });
 });
 

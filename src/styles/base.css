@@ -175,3 +175,10 @@ select.input {
   gap: 8px;
   padding: 6px 0;
 }
+
+/* Während ein Favorit gezogen wird: Greifhand überall, keine Textauswahl, kein Abheben beim Überfahren. */
+html.reordering,
+html.reordering * {
+  cursor: grabbing;
+  user-select: none;
+}

@@ -1,8 +1,12 @@
 <script lang="ts">
   /**
    * Seitenwahl: Punkte bei wenigen Seiten, nummerierte Knöpfe mit Lücken bei vielen.
+   * Während ein Favorit gezogen wird, werden die Seiten zu großen Ablagezielen; Verweilen
+   * über einer Seite blättert dorthin (reorder, erkannt über data-page-target).
    */
+  import { itemsPerPage } from '../../domain/views';
   import { t } from '../../i18n';
+  import { reorder } from '../reorder.svelte';
   import { app } from '../state.svelte';
 
   const MAX_DOTS = 12;
@@ -21,10 +25,27 @@
     });
     return out;
   });
+
+  const targets = $derived(count <= MAX_DOTS ? Array.from({ length: count }, (_, i) => i) : compact);
+  const perItems = $derived(itemsPerPage(app.perPage, !app.searching));
+
+  function onPage(index: number): number {
+    return Math.max(0, Math.min(perItems, app.visibleList.length - index * perItems));
+  }
 </script>
 
 <div class="pages" aria-label={t('pagesLabel')}>
-  {#if count > 1 && count <= MAX_DOTS}
+  {#if reorder.active && count > 1}
+    {#each targets as entry, index (index)}
+      {#if entry === null}
+        <span class="gap">...</span>
+      {:else}
+        <span class="target" class:active={entry === page} class:hover={entry === reorder.hoverPage} data-page-target={entry}>
+          {t('pageN', entry + 1)}<small>{t('favoritesCount', onPage(entry))}</small>
+        </span>
+      {/if}
+    {/each}
+  {:else if count > 1 && count <= MAX_DOTS}
     {#each { length: count } as _, index (index)}
       <button type="button" class="dot" class:active={index === page} title={t('pageN', index + 1)} aria-label={t('pageN', index + 1)} onclick={() => app.goToPage(index)}></button>
     {/each}
@@ -82,13 +103,50 @@
 
   .num:hover {
     color: var(--text);
-    border-color: var(--accent);
+    background: color-mix(in srgb, var(--label-color) 14%, var(--surface));
   }
 
   .num.active {
     background: var(--accent);
     border-color: var(--accent);
     color: var(--accent-contrast);
+  }
+
+  /* Beim Ziehen gleich hoch wie sonst, damit das Raster nicht rutscht. */
+  .pages:has(.target) {
+    padding: 0;
+  }
+
+  .target {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 18px;
+    border-radius: var(--radius-s);
+    background: var(--surface);
+    backdrop-filter: var(--glass);
+    color: var(--text);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .target small {
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .target.active {
+    background: color-mix(in srgb, var(--label-color) 18%, var(--surface));
+  }
+
+  .target.hover {
+    background: color-mix(in srgb, var(--accent) 55%, var(--surface));
+    color: var(--accent-contrast);
+  }
+
+  .target.hover small {
+    color: inherit;
   }
 
   .gap {

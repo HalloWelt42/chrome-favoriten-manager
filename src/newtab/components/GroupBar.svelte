@@ -1,14 +1,16 @@
 <script lang="ts">
   /**
    * Gruppenleiste: Klick wählt, Doppelklick bearbeitet, Rechtsklick öffnet das Menü.
-   * Gruppen lassen sich per Ziehen ordnen; Favoriten lassen sich auf eine Gruppe ziehen.
+   * Gruppen lassen sich per Ziehen ordnen. Favoriten nimmt eine Gruppe beim Ziehen über reorder an
+   * (erkannt über data-group); hervorgehoben wird sie über reorder.hoverGroupId.
    */
   import * as commands from '../../app/commands';
   import { t } from '../../i18n';
   import IconButton from '../../ui/IconButton.svelte';
   import { menu } from '../../ui/menu.svelte';
-  import { DRAG_FAVORITE, DRAG_GROUP, dragState } from '../drag.svelte';
+  import { DRAG_GROUP, dragState } from '../drag.svelte';
   import { groupMenu } from '../menus';
+  import { reorder } from '../reorder.svelte';
   import { app } from '../state.svelte';
 
   let strip: HTMLDivElement | undefined = $state();
@@ -42,9 +44,7 @@
   }
 
   function onDragOver(event: DragEvent, groupId: string): void {
-    const dragsFavorite = dragState.favoriteId !== null;
-    const dragsGroup = dragState.groupId !== null && dragState.groupId !== groupId;
-    if (!dragsFavorite && !dragsGroup) return;
+    if (dragState.groupId === null || dragState.groupId === groupId) return;
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
     dropTarget = groupId;
@@ -53,15 +53,8 @@
   async function onDrop(event: DragEvent, groupId: string): Promise<void> {
     event.preventDefault();
     dropTarget = null;
-    const favoriteId = event.dataTransfer?.getData(DRAG_FAVORITE);
     const draggedGroup = event.dataTransfer?.getData(DRAG_GROUP);
-    if (favoriteId) {
-      const fav = app.library?.favorites.find((f) => f.id === favoriteId);
-      const group = app.groups.find((g) => g.id === groupId);
-      if (fav && group && fav.groupId !== groupId) {
-        await app.run(() => commands.moveFavorites([favoriteId], groupId), t('toastMovedTo', group.name));
-      }
-    } else if (draggedGroup && draggedGroup !== groupId) {
+    if (draggedGroup && draggedGroup !== groupId) {
       const index = app.groups.findIndex((g) => g.id === groupId);
       await app.run(() => commands.moveGroup(draggedGroup, index));
     }
@@ -80,7 +73,7 @@
         aria-selected={group.id === app.currentGroup?.id}
         class="tab"
         class:active={group.id === app.currentGroup?.id && !app.searching}
-        class:drop={dropTarget === group.id}
+        class:drop={dropTarget === group.id || reorder.hoverGroupId === group.id}
         data-group={group.id}
         style:--group-color={group.color}
         draggable="true"
@@ -162,9 +155,8 @@
   }
 
   .tab.drop {
-    border-color: var(--group-color);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--group-color) 55%, transparent);
-    transform: scale(1.04);
+    background: color-mix(in srgb, var(--group-color) 55%, var(--surface));
+    color: var(--text);
   }
 
   .emoji {

@@ -4,7 +4,7 @@
  */
 
 export const de = {
-  extName: 'FavGrid - Premium Speed Dial',
+  extName: 'FavGrid: Speed Dial & Favoriten',
   extNameDev: 'FavGrid Dev',
   extDescription: 'Eleganter Speed Dial mit Glas-Optik. Favoriten als App-Icons organisieren - 100% lokal, kein Tracking.',
   commandAddCurrentPage: 'Aktuelle Seite zu FavGrid hinzufügen',
@@ -31,6 +31,8 @@ export const de = {
   prevPage: 'Vorherige Seite',
   nextPage: 'Nächste Seite',
   pageN: 'Seite $1',
+  favoritesCount: '$1 Favoriten',
+  reorderAnnounce: 'Platz $1 von $2, Seite $3',
   pagesLabel: 'Seiten',
   scrollLeft: 'Nach links rollen',
   scrollRight: 'Nach rechts rollen',
@@ -90,6 +92,11 @@ export const de = {
   menuRefreshIcon: 'Icon neu suchen',
   menuRefreshIconTitle: 'Sucht das Icon dieser Seite noch einmal automatisch',
   menuMoveTo: 'Verschieben nach',
+  menuPosition: 'Position',
+  menuMoveFirst: 'An den Anfang',
+  menuMovePrevPage: 'Eine Seite nach vorn',
+  menuMoveNextPage: 'Eine Seite nach hinten',
+  menuMoveLast: 'Ans Ende',
   menuDuplicate: 'Duplizieren',
   menuInfo: 'Informationen',
   menuTrash: 'In den Papierkorb',
@@ -430,7 +437,7 @@ export const de = {
 } as const;
 
 export const en: Record<keyof typeof de, string> = {
-  extName: 'FavGrid - Premium Speed Dial',
+  extName: 'FavGrid: Speed Dial & Favorites',
   extNameDev: 'FavGrid Dev',
   extDescription: 'Elegant speed dial with a glass look. Organize favorites as app icons - 100% local, no tracking.',
   commandAddCurrentPage: 'Add current page to FavGrid',
@@ -456,6 +463,8 @@ export const en: Record<keyof typeof de, string> = {
   prevPage: 'Previous page',
   nextPage: 'Next page',
   pageN: 'Page $1',
+  favoritesCount: '$1 favorites',
+  reorderAnnounce: 'Position $1 of $2, page $3',
   pagesLabel: 'Pages',
   scrollLeft: 'Scroll left',
   scrollRight: 'Scroll right',
@@ -511,6 +520,11 @@ export const en: Record<keyof typeof de, string> = {
   menuRefreshIcon: 'Search icon again',
   menuRefreshIconTitle: 'Looks for the icon of this page again automatically',
   menuMoveTo: 'Move to',
+  menuPosition: 'Position',
+  menuMoveFirst: 'To the start',
+  menuMovePrevPage: 'One page back',
+  menuMoveNextPage: 'One page forward',
+  menuMoveLast: 'To the end',
   menuDuplicate: 'Duplicate',
   menuInfo: 'Information',
   menuTrash: 'Move to trash',
