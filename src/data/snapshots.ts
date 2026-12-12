@@ -17,6 +17,7 @@ export type SnapshotReason =
   | 'before-purge'  // vor endgültigem Löschen aus dem Papierkorb
   | 'before-cleanup' // vor Sammeländerungen aus Aufräumen
   | 'before-reset'
+  | 'before-sync'   // bevor ein Gerät den Stand eines Tresors übernimmt
   | 'manual';
 
 /**

@@ -8,6 +8,14 @@
   import { t, type MessageKey } from '../../i18n';
   import { menu } from '../../ui/menu.svelte';
   import { app } from '../state.svelte';
+  import { syncView } from '../syncState.svelte';
+
+  syncView.start();
+
+  function openSync(): void {
+    app.settingsSection = 'sync';
+    app.settingsOpen = true;
+  }
 
   const SORT_LABELS: Record<SortMode, MessageKey> = {
     manual: 'sortManual',
@@ -57,6 +65,18 @@
       {t('iconSearchRunning', app.autoIconPending)}
     </span>
   {/if}
+  <button
+    type="button"
+    class="tool sync {syncView.lamp}"
+    data-action="sync"
+    title={t('syncLampTitle', syncView.label)}
+    aria-label={t('syncLampTitle', syncView.label)}
+    onclick={openSync}
+  >
+    <i class="fa-solid fa-rotate" class:fa-spin={syncView.lamp === 'running'} aria-hidden="true"></i>
+    <span class="lamp" aria-hidden="true"></span>
+    <span class="sync-label">{syncView.label}</span>
+  </button>
   <button
     type="button"
     class="tool"
@@ -130,6 +150,39 @@
   .tool.on {
     background: var(--surface-select);
     color: var(--text);
+  }
+
+  .sync {
+    position: relative;
+  }
+
+  .sync .lamp {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    opacity: 0.5;
+  }
+
+  .sync.ok .lamp {
+    background: var(--success);
+    opacity: 1;
+  }
+
+  .sync.running .lamp {
+    background: var(--warning);
+    opacity: 1;
+  }
+
+  .sync.error .lamp {
+    background: var(--danger);
+    opacity: 1;
+  }
+
+  @media (max-width: 900px) {
+    .sync-label {
+      display: none;
+    }
   }
 
   .tool:disabled {

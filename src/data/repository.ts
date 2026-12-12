@@ -148,6 +148,35 @@ export class LibraryRepository {
     });
   }
 
+  /** Bibliothek und Sync-Zustand gemeinsam, unter der Sperre gelesen (für den Abgleich). */
+  async readWithSync(): Promise<{ library: Library; sync: SyncState }> {
+    return this.lock(() => this.readLocked());
+  }
+
+  /**
+   * Führt fremde Änderungen ein. fn bekommt Bibliothek und Sync-Zustand und liefert beides
+   * zusammengeführt (oder null, wenn sich nichts ändert). Fremde Stempel bleiben, wie sie
+   * sind; nur was das Normalisieren danach noch ändert, stempelt dieses Gerät als eigene
+   * Änderung.
+   */
+  async mergeRemote(
+    fn: (library: Library, sync: SyncState) => { library: Library; sync: SyncState } | null,
+    options: { snapshot?: boolean } = {}
+  ): Promise<Library> {
+    return this.lock(async () => {
+      const { library: current, sync } = await this.readLocked();
+      const merged = fn(structuredClone(current), sync);
+      if (!merged) return current;
+      if (options.snapshot) {
+        await this.options.snapshots.create('before-sync', { kind: 'library', library: current });
+        await this.options.snapshots.prune();
+      }
+      const library = this.normalize({ ...merged.library, updatedAt: this.now() });
+      await this.options.kv.set({ [LIBRARY_KEY]: library, [SYNC_KEY]: trackChanges(merged.sync, merged.library, library, this.now()) });
+      return library;
+    });
+  }
+
   /** Ersetzt die ganze Bibliothek (Import, Wiederherstellen); vorher immer ein Sicherungsstand. */
   async replace(next: unknown, reason: SnapshotReason): Promise<Library> {
     const { library } = await this.mutate(

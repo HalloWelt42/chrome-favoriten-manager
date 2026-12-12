@@ -23,6 +23,7 @@
     'before-purge': 'snapshotBeforePurge',
     'before-reset': 'snapshotBeforeReset',
     'before-cleanup': 'snapshotBeforeCleanup',
+    'before-sync': 'snapshotBeforeSync',
     manual: 'snapshotManual'
   };
 

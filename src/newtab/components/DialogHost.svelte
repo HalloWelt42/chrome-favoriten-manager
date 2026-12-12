@@ -9,6 +9,7 @@
   import SplitGroupDialog from '../dialogs/SplitGroupDialog.svelte';
   import SnapshotsDialog from '../dialogs/SnapshotsDialog.svelte';
   import TrashDialog from '../dialogs/TrashDialog.svelte';
+  import SyncSetupDialog from '../dialogs/SyncSetupDialog.svelte';
   import { app } from '../state.svelte';
 </script>
 
@@ -35,6 +36,8 @@
       <ShortNamesDialog />
     {:else if d.kind === 'split'}
       <SplitGroupDialog groupId={d.groupId} />
+    {:else if d.kind === 'syncSetup'}
+      <SyncSetupDialog />
     {/if}
   {/key}
 {/if}

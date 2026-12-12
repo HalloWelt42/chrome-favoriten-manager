@@ -21,8 +21,8 @@ function findChromium() {
   throw new Error('Kein Test-Chromium gefunden (FAVGRID_CHROMIUM setzen)');
 }
 
-export async function launch({ dist = join(ROOT, 'dist'), fresh = true, headless = true } = {}) {
-  const profile = join(TEST_DIR, 'profil');
+export async function launch({ dist = join(ROOT, 'dist'), fresh = true, headless = true, profileName = 'profil' } = {}) {
+  const profile = join(TEST_DIR, profileName);
   if (fresh) rmSync(profile, { recursive: true, force: true });
   mkdirSync(profile, { recursive: true });
   const context = await chromium.launchPersistentContext(profile, {

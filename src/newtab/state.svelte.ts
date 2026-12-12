@@ -26,7 +26,11 @@ export type Dialog =
   | { kind: 'duplicates' }
   | { kind: 'moveOrigins' }
   | { kind: 'shortNames' }
-  | { kind: 'split'; groupId: string };
+  | { kind: 'split'; groupId: string }
+  | { kind: 'syncSetup' };
+
+/** Abschnitte der Einstellungen. */
+export type SettingsSection = 'appearance' | 'grid' | 'labels' | 'behavior' | 'icons' | 'sync' | 'data' | 'about';
 
 /** Was die Hauptfläche zeigt: eine Gruppe oder eine automatische Gruppe. */
 export type View = { kind: 'group'; groupId: string } | { kind: 'smart'; smart: SmartView } | { kind: 'library' } | { kind: 'cleanup' };
@@ -41,6 +45,7 @@ export class NewtabState {
   searchText = $state('');
   dialog = $state<Dialog | null>(null);
   settingsOpen = $state(false);
+  settingsSection = $state<SettingsSection>('appearance');
   siteAccess = $state(false);
   autoIconPending = $state(0);
   systemDark = $state(matchMedia('(prefers-color-scheme: dark)').matches);

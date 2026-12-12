@@ -1,7 +1,7 @@
 <script lang="ts">
   /** Einstellungen als feste Leiste rechts; das Raster bleibt sichtbar und zeigt jede Änderung sofort. */
   import { t, type MessageKey } from '../../i18n';
-  import { app } from '../state.svelte';
+  import { app, type SettingsSection } from '../state.svelte';
   import AboutSection from './AboutSection.svelte';
   import AppearanceSection from './AppearanceSection.svelte';
   import BehaviorSection from './BehaviorSection.svelte';
@@ -9,20 +9,18 @@
   import GridSection from './GridSection.svelte';
   import IconsSection from './IconsSection.svelte';
   import LabelsSection from './LabelsSection.svelte';
+  import SyncSection from './SyncSection.svelte';
 
-  type Section = 'appearance' | 'grid' | 'labels' | 'behavior' | 'icons' | 'data' | 'about';
-
-  const SECTIONS: { id: Section; label: MessageKey; icon: string }[] = [
+  const SECTIONS: { id: SettingsSection; label: MessageKey; icon: string }[] = [
     { id: 'appearance', label: 'sectionAppearance', icon: 'fa-solid fa-palette' },
     { id: 'grid', label: 'sectionGrid', icon: 'fa-solid fa-table-cells' },
     { id: 'labels', label: 'sectionLabels', icon: 'fa-solid fa-font' },
     { id: 'behavior', label: 'sectionBehavior', icon: 'fa-solid fa-hand-pointer' },
     { id: 'icons', label: 'sectionIcons', icon: 'fa-regular fa-image' },
+    { id: 'sync', label: 'sectionSync', icon: 'fa-solid fa-rotate' },
     { id: 'data', label: 'sectionData', icon: 'fa-solid fa-database' },
     { id: 'about', label: 'sectionAbout', icon: 'fa-solid fa-circle-info' }
   ];
-
-  let section = $state<Section>('appearance');
 
   async function close(): Promise<void> {
     await app.commitSettings();
@@ -40,19 +38,20 @@
   </header>
   <nav class="tabs">
     {#each SECTIONS as s (s.id)}
-      <button type="button" class:active={section === s.id} onclick={() => (section = s.id)}>
+      <button type="button" class:active={app.settingsSection === s.id} onclick={() => (app.settingsSection = s.id)}>
         <i class={s.icon} aria-hidden="true"></i>
         <span>{t(s.label)}</span>
       </button>
     {/each}
   </nav>
   <div class="content">
-    {#if section === 'appearance'}<AppearanceSection />
-    {:else if section === 'grid'}<GridSection />
-    {:else if section === 'labels'}<LabelsSection />
-    {:else if section === 'behavior'}<BehaviorSection />
-    {:else if section === 'icons'}<IconsSection />
-    {:else if section === 'data'}<DataSection />
+    {#if app.settingsSection === 'appearance'}<AppearanceSection />
+    {:else if app.settingsSection === 'grid'}<GridSection />
+    {:else if app.settingsSection === 'labels'}<LabelsSection />
+    {:else if app.settingsSection === 'behavior'}<BehaviorSection />
+    {:else if app.settingsSection === 'icons'}<IconsSection />
+    {:else if app.settingsSection === 'sync'}<SyncSection />
+    {:else if app.settingsSection === 'data'}<DataSection />
     {:else}<AboutSection />{/if}
   </div>
 </aside>

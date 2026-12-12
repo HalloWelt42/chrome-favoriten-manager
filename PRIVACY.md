@@ -1,6 +1,6 @@
 # FavGrid - Datenschutzerklärung / Privacy Policy
 
-*Letzte Aktualisierung / Last updated: 2026-10-20*
+*Letzte Aktualisierung / Last updated: 2026-12-12*
 
 ---
 
@@ -8,7 +8,7 @@
 
 ### Überblick
 
-FavGrid ist eine Browser-Erweiterung, die **ausschließlich lokal** auf deinem Gerät arbeitet. Es werden **keine Daten an externe Server übertragen**, keine Analysen durchgeführt und kein Tracking eingesetzt.
+FavGrid arbeitet **lokal** auf deinem Gerät. Ohne eingerichteten Sync verlassen deine Favoriten das Gerät nie. Es gibt keine Analysen, kein Tracking und kein Konto.
 
 ### Welche Daten werden gespeichert?
 
@@ -29,9 +29,19 @@ Netzwerkanfragen gibt es nur, wenn du FavGrid den optionalen Zugriff auf Webseit
 
 Es werden **keine Daten an Server des Entwicklers** gesendet.
 
+### Sync (optional, nur nach Zustimmung)
+
+Den Sync richtest du selbst ein und gibst dabei die Adresse eines Sync-Servers an, etwa deines eigenen. Vor dem ersten Übertragen zeigt FavGrid, was übertragen wird, und fragt um Zustimmung.
+
+- **Übertragen**: Favoriten (Adresse, Name, Notizen, Gruppe, Reihenfolge), Gruppen, Icons und Hintergrundbilder, Einstellungen (ohne Schriftgröße und zuletzt gewählte Gruppe), Papierkorb und Aufrufzahlen.
+- **Ende-zu-Ende-verschlüsselt**: Alles wird im Gerät mit AES-256-GCM verschlüsselt, bevor es hinausgeht. Der Schlüssel entsteht aus deiner Passphrase (Argon2id) und verlässt das Gerät nie. Der Server sieht nur verschlüsselte Blöcke, deren Größe und Zeit sowie die Namen, die du deinen Geräten gibst.
+- **Nie übertragen**: Passphrase und Schlüssel, Browserverlauf, offene Tabs, Name, E-Mail. Ein Konto gibt es nicht; jedes Gerät hat nur einen eigenen Zugangsschlüssel beim Server.
+- **Zugriff**: Der Browser fragt beim Einrichten nach Zugriff auf genau diese eine Adresse.
+- **Widerruf und Löschung**: Unter Einstellungen, Sync trennst du ein Gerät oder löschst alle Daten auf dem Server. Die Favoriten auf deinen Geräten bleiben.
+
 ### Datenspeicherung & Löschung
 
-- Daten verbleiben **ausschließlich auf deinem Gerät**
+- Daten verbleiben **auf deinem Gerät**, mit Sync zusätzlich verschlüsselt auf dem gewählten Server
 - Daten werden gelöscht bei: Deinstallation der Erweiterung, Löschen der Browserdaten oder manueller Zurücksetzung in den Einstellungen
 - Export (JSON/HTML/CSV/OPML/Markdown/URL-Liste) erstellt lokale Dateien auf deinem Gerät
 
@@ -44,14 +54,14 @@ Es werden **keine Daten an Server des Entwicklers** gesendet.
 | `unlimitedStorage` | Bilder und Sicherungsstände ohne Speicherlimit |
 | `contextMenus` | Rechtsklick-Menü "Zu FavGrid hinzufügen" |
 | `notifications` | Bestätigungen beim Hinzufügen von Lesezeichen |
-| `alarms` | Tägliches Aufräumen alter Sicherungsstände |
+| `alarms` | Tägliches Aufräumen alter Sicherungsstände, regelmäßiger Sync |
 | `search` | Websuche über die Suchmaschine des Browsers |
 | `favicon` | Favicons aus dem Speicher des Browsers |
-| Webseitenzugriff (optional) | Nur nach Zustimmung: Icons und Titel direkt von Webseiten laden |
+| Webseitenzugriff (optional) | Nur nach Zustimmung: Icons und Titel direkt von Webseiten laden; Zugriff auf die Adresse des Sync-Servers |
 
 ### Drittanbieter-Dienste
 
-FavGrid verwendet **keine** Analyse-, Werbe- oder Tracking-Dienste. Die einzigen externen Anfragen dienen dem Abruf von Favicon-Bildern (siehe oben).
+FavGrid verwendet **keine** Analyse-, Werbe- oder Tracking-Dienste. Externe Anfragen dienen nur dem Abruf von Favicon-Bildern und, wenn eingerichtet, dem Sync mit dem von dir gewählten Server (siehe oben).
 
 ### Deine Rechte
 
@@ -69,7 +79,7 @@ Bei Fragen zum Datenschutz: [GitHub Issues](https://github.com/HalloWelt42/chrom
 
 ### Overview
 
-FavGrid is a browser extension that operates **entirely locally** on your device. **No data is transmitted to external servers**, no analytics are collected, and no tracking is used.
+FavGrid works **locally** on your device. Without sync set up, your favorites never leave the device. There are no analytics, no tracking and no account.
 
 ### What data is stored?
 
@@ -90,9 +100,19 @@ Network requests only happen after you allowed the optional access to web pages:
 
 **No data is sent to the developer's servers.**
 
+### Sync (optional, only after consent)
+
+You set up sync yourself and enter the address of a sync server, for example your own. Before anything is transferred, FavGrid shows what will be transferred and asks for consent.
+
+- **Transferred**: favorites (address, name, notes, group, order), groups, icons and background images, settings (except font size and last selected group), trash and visit counts.
+- **End-to-end encrypted**: everything is encrypted on the device with AES-256-GCM before it leaves. The key is derived from your passphrase (Argon2id) and never leaves the device. The server only sees encrypted blocks, their size and time, and the names you give your devices.
+- **Never transferred**: passphrase and key, browser history, open tabs, name, email. There is no account; each device only has its own access key at the server.
+- **Access**: during setup the browser asks for access to exactly this one address.
+- **Revocation and deletion**: under Settings, Sync you disconnect a device or delete all data on the server. The favorites on your devices stay.
+
 ### Data retention & deletion
 
-- Data remains **exclusively on your device**
+- Data remains **on your device**, with sync additionally encrypted on the chosen server
 - Data is deleted when: uninstalling the extension, clearing browser data, or manual reset in settings
 - Export (JSON/HTML/CSV/OPML/Markdown/URL list) creates local files on your device
 
@@ -105,14 +125,14 @@ Network requests only happen after you allowed the optional access to web pages:
 | `unlimitedStorage` | Images and snapshots without storage limit |
 | `contextMenus` | Right-click "Add to FavGrid" menu |
 | `notifications` | Confirmation when adding bookmarks |
-| `alarms` | Daily cleanup of old snapshots |
+| `alarms` | Daily cleanup of old snapshots, regular sync |
 | `search` | Web search through the browser's search engine |
 | `favicon` | Favicons from the browser's cache |
-| Access to web pages (optional) | Only after consent: load icons and titles directly from web pages |
+| Access to web pages (optional) | Only after consent: load icons and titles directly from web pages; access to the sync server address |
 
 ### Third-party services
 
-FavGrid uses **no** analytics, advertising, or tracking services. The only external requests are for fetching favicon images (see above).
+FavGrid uses **no** analytics, advertising, or tracking services. External requests only fetch favicon images and, if set up, sync with the server you chose (see above).
 
 ### Your rights
 

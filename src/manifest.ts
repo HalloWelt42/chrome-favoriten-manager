@@ -40,7 +40,8 @@ export function createManifest({ version, versionName, dev, grantSiteAccess = fa
       'add-current-page': { description: '__MSG_commandAddCurrentPage__' }
     },
     content_security_policy: {
-      extension_pages: "script-src 'self'; object-src 'self'; img-src 'self' https: http: data: blob:;"
+      // wasm-unsafe-eval: Argon2id für die Passphrase des Sync läuft als WebAssembly aus dem Paket.
+      extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; img-src 'self' https: http: data: blob:;"
     }
   };
 }
