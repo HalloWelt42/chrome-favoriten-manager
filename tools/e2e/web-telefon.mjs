@@ -75,6 +75,17 @@ try {
   await page.locator('.page header .link', { hasText: 'Abbrechen' }).tap();
   step('Bearbeiten geöffnet und abgebrochen');
 
+  // Favoriten öffnen am Telefon immer außerhalb der App (target="_blank"); die App bleibt stehen.
+  const appUrl = page.url();
+  const [outside] = await Promise.all([
+    page.context().waitForEvent('page', { timeout: 10000 }),
+    page.locator('.grid .tile').nth(2).tap()
+  ]);
+  const external = (await page.locator('.grid .tile').nth(2).getAttribute('target')) === '_blank' && page.url() === appUrl;
+  await outside.close();
+  if (!external) throw new Error('Favorit öffnete nicht außerhalb der App');
+  step('Kachel öffnet außerhalb der App, die App bleibt stehen');
+
   await page.locator('.search input').fill('git');
   await page.waitForSelector('.frame a.row');
   await shot('05-suche');

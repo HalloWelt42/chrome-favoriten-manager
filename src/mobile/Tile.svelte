@@ -20,10 +20,10 @@
   const name = $derived(favoriteName(favorite));
   const labels = $derived(app.settings.labels);
 
+  /** Öffnet immer außerhalb der App (target="_blank"); beim Anordnen öffnet Tippen nicht. */
   function onclick(event: MouseEvent): void {
-    event.preventDefault();
-    if (mobile.arranging) return;
-    app.openFavorite(favorite, event);
+    if (mobile.arranging) event.preventDefault();
+    else app.noteOpenedOutside(favorite);
   }
 
   function onpointerdown(event: PointerEvent): void {
@@ -36,6 +36,8 @@
   class:arranging={mobile.arranging}
   class:archived={favorite.archivedAt !== null}
   href={favorite.url}
+  target="_blank"
+  rel="noopener noreferrer"
   draggable="false"
   data-favorite-id={favorite.id}
   {onclick}

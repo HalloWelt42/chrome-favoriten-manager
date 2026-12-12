@@ -21,9 +21,9 @@
 </script>
 
 <nav class="bar" data-rahmen="fuss">
-  <button type="button" class:active={tab === 'start'} data-tab="start" onclick={() => go('start')}><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>{t('mobileStart')}</button>
-  <button type="button" class:active={tab === 'library'} data-tab="library" onclick={() => go('library')}><i class="fa-solid fa-list" aria-hidden="true"></i>{t('library')}</button>
-  <button type="button" class:active={tab === 'more'} data-tab="more" onclick={() => go('more')}><i class="fa-solid fa-ellipsis" aria-hidden="true"></i>{t('mobileMore')}</button>
+  <button type="button" class:active={tab === 'start'} data-tab="start" onclick={() => go('start')}><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i><span class="name">{t('mobileStart')}</span></button>
+  <button type="button" class:active={tab === 'library'} data-tab="library" onclick={() => go('library')}><i class="fa-solid fa-list" aria-hidden="true"></i><span class="name">{t('library')}</span></button>
+  <button type="button" class:active={tab === 'more'} data-tab="more" onclick={() => go('more')}><i class="fa-solid fa-ellipsis" aria-hidden="true"></i><span class="name">{t('mobileMore')}</span></button>
 </nav>
 
 <style>
@@ -33,8 +33,7 @@
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
-    background: var(--panel);
-    backdrop-filter: var(--glass-panel);
+    background: var(--bar);
   }
 
   button {
@@ -56,6 +55,14 @@
 
   button i {
     font-size: 21px;
+  }
+
+  /* Der Name kürzt sich mit Auslassung, statt in den Nachbarn zu laufen (wie .t-reiter-name). */
+  .name {
+    max-width: 100%;
+    padding-inline: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   button.active {

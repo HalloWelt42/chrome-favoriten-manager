@@ -55,7 +55,7 @@
     </div>
 
     <div class="quick">
-      <button type="button" onclick={(e) => act(() => app.openFavorite(fav, e))}><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>{t('mobileOpen')}</button>
+      <a href={fav.url} target="_blank" rel="noopener noreferrer" onclick={() => act(() => app.noteOpenedOutside(fav))}><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>{t('mobileOpen')}</a>
       <button type="button" onclick={() => act(() => copyUrl(fav.url))}><i class="fa-regular fa-copy" aria-hidden="true"></i>{t('mobileCopy')}</button>
       <button type="button" onclick={() => act(() => editFavorite(fav))}><i class="fa-solid fa-pen" aria-hidden="true"></i>{t('menuEdit')}</button>
       {#if canShare}
@@ -123,7 +123,8 @@
     margin-bottom: 8px;
   }
 
-  .quick button {
+  .quick button,
+  .quick a {
     display: grid;
     justify-items: center;
     gap: 6px;
@@ -134,6 +135,7 @@
     color: var(--text);
     font: inherit;
     font-size: var(--fs-small);
+    text-decoration: none;
   }
 
   .quick i {

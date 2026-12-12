@@ -95,9 +95,11 @@
           class:active={app.view.kind === 'group' && group.id === app.currentGroup?.id}
           class:drop={drag.hoverGroupId === group.id}
           data-group={group.id}
+          aria-label={group.name}
+          title={group.name}
           onclick={() => app.selectGroup(group.id)}
         >
-          <span class="emoji">{group.icon}</span>{group.name}<span class="count">{formatNumber(app.counts.get(group.id) ?? 0)}</span>
+          <span class="emoji" aria-hidden="true">{group.icon}</span><span class="count">{formatNumber(app.counts.get(group.id) ?? 0)}</span>
         </button>
       {/each}
     </div>
@@ -113,7 +115,7 @@
     align-items: center;
     gap: 8px;
     padding-inline: var(--rahmen-rand);
-    background: var(--panel);
+    background: var(--bar);
   }
 
   h1 {
@@ -196,7 +198,7 @@
     display: grid;
     gap: 10px;
     padding: 8px var(--rahmen-rand) 10px;
-    background: linear-gradient(var(--panel), transparent);
+    background: var(--bar);
   }
 
   .find {
@@ -278,13 +280,12 @@
     flex: none;
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
     height: 38px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
+    padding: 0 10px;
+    border: 0;
     border-radius: var(--radius-s);
     background: var(--surface);
-    backdrop-filter: var(--glass);
     color: var(--text-muted);
     font: inherit;
     font-size: var(--fs-small);

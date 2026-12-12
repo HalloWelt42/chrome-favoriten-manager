@@ -128,8 +128,7 @@
     align-items: center;
     gap: 12px;
     padding-inline: var(--rahmen-rand);
-    background: var(--panel);
-    backdrop-filter: var(--glass-panel);
+    background: var(--bar);
     color: var(--text-muted);
     font-size: var(--fs-small);
   }

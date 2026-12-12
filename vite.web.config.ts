@@ -6,6 +6,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, type Plugin } from 'vite';
+// Statusleiste und Ränder am Telefon: die Regel des Rahmens aus dem Appkern (lib/rahmen-vorab.ts).
+import { rahmenVorab } from './node_modules/appkern-oberflaeche/oberflaeche/lib/rahmen-vorab';
 
 const version = JSON.parse(readFileSync(resolve(__dirname, 'version.json'), 'utf8')) as { voll: string };
 
@@ -54,11 +56,33 @@ function webManifest(): Plugin {
   };
 }
 
+/**
+ * Rahmen des Appkerns (Hausregel, wie Kinosaal und RadioHub): direkt hinter dem Viewport-Tag, das es anpasst. In Safari
+ * selbst nimmt es viewport-fit=cover heraus; nur die Web-App vom Home-Bildschirm zeichnet bis unter Statusleiste und
+ * Home-Balken, sonst lägen Kopf und Fußleiste in den Zonen, die Berührungen abfangen. Als eigene Datei, die vor dem
+ * ersten Zeichnen lädt: die Inhaltsrichtlinie des Servers lässt keine eingebetteten Skripte zu.
+ */
+const RAHMEN_DATEI = 'rahmen-vorab.js';
+
+function rahmen(): Plugin {
+  return {
+    name: 'favgrid-rahmen-vorab',
+    transformIndexHtml(html) {
+      const next = html.replace(/(<meta name="viewport"[^>]*>)/, `$1\n    <script src="/${RAHMEN_DATEI}"></script>`);
+      if (next === html) throw new Error('Viewport-Tag in index.html nicht gefunden');
+      return next;
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: RAHMEN_DATEI, source: `(${rahmenVorab.toString()})();\n` });
+    }
+  };
+}
+
 export default defineConfig({
   root: resolve(__dirname, 'src/web'),
   publicDir: resolve(__dirname, 'public'),
   base: '/',
-  plugins: [svelte(), webManifest()],
+  plugins: [svelte(), rahmen(), webManifest()],
   define: {
     __DEV_BUILD__: 'false',
     __WEB__: 'true',

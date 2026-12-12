@@ -31,9 +31,9 @@
     ];
   }
 
-  function onclick(event: MouseEvent): void {
-    event.preventDefault();
-    app.openFavorite(favorite, event);
+  /** Öffnet immer außerhalb der App (target="_blank"). */
+  function onclick(): void {
+    app.noteOpenedOutside(favorite);
   }
 </script>
 
@@ -41,6 +41,8 @@
   class="row"
   class:archived={favorite.archivedAt !== null}
   href={favorite.url}
+  target="_blank"
+  rel="noopener noreferrer"
   draggable="false"
   {onclick}
   use:longpress={{ onlong: () => mobile.openSheet({ kind: 'favorite', favoriteId: favorite.id }) }}

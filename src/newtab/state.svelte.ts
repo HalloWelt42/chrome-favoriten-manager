@@ -263,6 +263,15 @@ export class NewtabState {
     else void this.commitSettings().finally(() => (window.location.href = fav.url));
   }
 
+  /**
+   * Am Telefon öffnet jeder Favorit außerhalb der App, in Safari (Nutzer 12.12.2026). Das Öffnen selbst macht ein echter
+   * Link mit target="_blank": nur ihn reicht iOS aus der Web-App vom Home-Bildschirm zuverlässig an Safari weiter.
+   * Hier wird nur der Besuch vermerkt.
+   */
+  noteOpenedOutside(fav: Favorite): void {
+    void commands.recordVisit(fav.id);
+  }
+
   openInBackground(fav: Favorite): void {
     void commands.recordVisit(fav.id);
     platform.openInNewTab(fav.url, false);
