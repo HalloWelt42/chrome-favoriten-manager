@@ -127,10 +127,10 @@
       <span class="name">{t('library')}</span>
       <span class="count">{number(app.library?.favorites.length ?? 0)}</span>
     </button>
-    <button type="button" class="entry" data-action="manager" title={t('managerTitle')} onclick={() => (app.dialog = { kind: 'manager', tab: 'move' })}>
-      <span class="symbol"><i class="fa-solid fa-right-left" aria-hidden="true"></i></span>
-      <span class="name">{t('managerTitle')}</span>
-      <span class="count"></span>
+    <button type="button" class="entry" data-action="cleanup" class:active={app.view.kind === 'cleanup'} aria-current={app.view.kind === 'cleanup' ? 'true' : undefined} title={t('cleanupOpenTitle', number(app.cleanup?.open ?? 0))} onclick={() => app.selectCleanup()}>
+      <span class="symbol"><i class="fa-solid fa-broom" aria-hidden="true"></i></span>
+      <span class="name">{t('cleanup')}</span>
+      <span class="count accent">{app.cleanup && app.cleanup.open > 0 ? number(app.cleanup.open) : ''}</span>
     </button>
     <button type="button" class="entry" data-action="trash" title={t('trashTitle')} onclick={() => (app.dialog = { kind: 'trash' })}>
       <span class="symbol"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></span>
@@ -288,6 +288,11 @@
     color: var(--text-faint);
     font-size: var(--fs-small);
     font-variant-numeric: tabular-nums;
+  }
+
+  .count.accent {
+    color: var(--accent);
+    font-weight: 600;
   }
 
   .entry.active .count {

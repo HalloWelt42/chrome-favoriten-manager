@@ -7,6 +7,7 @@
   import ToastHost from '../ui/ToastHost.svelte';
   import AccessHint from './components/AccessHint.svelte';
   import Background from './components/Background.svelte';
+  import CleanupView from './components/CleanupView.svelte';
   import DialogHost from './components/DialogHost.svelte';
   import FavoriteGrid from './components/FavoriteGrid.svelte';
   import HeaderTools from './components/HeaderTools.svelte';
@@ -89,8 +90,10 @@
           <FavoriteGrid />
         </main>
         <footer class="pagebar"><PageNav /></footer>
-      {:else}
+      {:else if app.view.kind === 'library'}
         <LibraryView />
+      {:else}
+        <CleanupView />
       {/if}
     </div>
   </div>

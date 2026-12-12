@@ -1,5 +1,6 @@
 /** Kontextmenüs für Favoriten und Gruppen. */
 import * as commands from '../app/commands';
+import { groupMembers } from '../domain/library';
 import type { Favorite, Group } from '../domain/types';
 import { favoriteName } from '../domain/views';
 import { t } from '../i18n';
@@ -64,8 +65,7 @@ function positionMenu(fav: Favorite): MenuItem[] {
 export function groupMenu(group: Group): MenuItem[] {
   const items: MenuItem[] = [
     { label: t('menuEditGroup'), icon: 'fa-solid fa-pen', run: () => void (app.dialog = { kind: 'group', groupId: group.id }) },
-    { label: t('menuAddFavoriteHere'), icon: 'fa-solid fa-plus', run: () => void (app.dialog = { kind: 'favorite', favoriteId: null, groupId: group.id }) },
-    { label: t('menuManageGroups'), icon: 'fa-solid fa-right-left', run: () => void (app.dialog = { kind: 'manager', tab: 'move' }) }
+    { label: t('menuAddFavoriteHere'), icon: 'fa-solid fa-plus', run: () => void (app.dialog = { kind: 'favorite', favoriteId: null, groupId: group.id }) }
   ];
   if (!group.isDefault) {
     items.push({
@@ -84,7 +84,8 @@ export function editFavorite(fav: Favorite, focusIcons = false): void {
 }
 
 export function confirmTrashGroup(group: Group): void {
-  const count = app.counts.get(group.id) ?? 0;
+  // Archivierte gehen mit der Gruppe in den Papierkorb, also mitzählen.
+  const count = app.library ? groupMembers(app.library, group.id).length : 0;
   app.confirm({
     title: t('confirmTrashGroupTitle'),
     message: t('confirmTrashGroupMessage', group.name, count),

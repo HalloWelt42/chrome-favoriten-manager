@@ -61,8 +61,12 @@
     transform: translateX(20px);
   }
 
-  input:focus-visible + .track {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+  /* Fokus über die Fläche der Spur, ohne Rahmen. */
+  input:focus-visible:not(:checked) + .track {
+    background: var(--text-faint);
+  }
+
+  input:focus-visible:checked + .track {
+    background: color-mix(in srgb, var(--accent) 75%, var(--text));
   }
 </style>

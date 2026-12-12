@@ -75,3 +75,20 @@ export function isPrivateHost(url: string): boolean {
 export function isWebUrl(url: string): boolean {
   return /^https?:\/\//i.test(url);
 }
+
+/** Ursprung (Protokoll, Host, Port) einer Adresse oder null. */
+export function originOfUrl(url: string): string | null {
+  try {
+    const u = new URL(url);
+    return /^https?:$/.test(u.protocol) ? u.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Neue Adresse eines Favoriten nach einem Umzug von einem Ursprung auf einen anderen. */
+export function rewriteOrigin(url: string, from: string, to: string): string | null {
+  if (originOfUrl(url) !== from) return null;
+  const u = new URL(url);
+  return `${to}${u.pathname}${u.search}${u.hash}`;
+}

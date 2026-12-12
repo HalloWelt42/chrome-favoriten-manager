@@ -7,6 +7,8 @@ import { AutoIconQueue } from '../app/autoIcons';
 import { repository } from '../app/services';
 import { applySettingsPatch, type SettingsPatch } from '../domain/settingsPatch';
 import { countByGroup, defaultGroup, favoritesOfGroup, sortedGroups } from '../domain/library';
+import { cleanupSummary, type CleanupSummary } from '../domain/cleanup';
+import type { LibraryFilter } from '../domain/libraryList';
 import { smartCounts, smartFavorites, type SmartView } from '../domain/smartViews';
 import type { Favorite, Group, Library, Settings, TrashEntry } from '../domain/types';
 import { paginate, searchFavorites, sortFavorites, type SearchHit } from '../domain/views';
@@ -21,10 +23,13 @@ export type Dialog =
   | { kind: 'info'; favoriteId: string }
   | { kind: 'trash' }
   | { kind: 'snapshots' }
-  | { kind: 'manager'; tab: 'move' | 'duplicates' };
+  | { kind: 'duplicates' }
+  | { kind: 'moveOrigins' }
+  | { kind: 'shortNames' }
+  | { kind: 'split'; groupId: string };
 
 /** Was die Hauptfläche zeigt: eine Gruppe oder eine automatische Gruppe. */
-export type View = { kind: 'group'; groupId: string } | { kind: 'smart'; smart: SmartView } | { kind: 'library' };
+export type View = { kind: 'group'; groupId: string } | { kind: 'smart'; smart: SmartView } | { kind: 'library' } | { kind: 'cleanup' };
 
 const SETTINGS_COMMIT_DELAY_MS = 350;
 
@@ -72,13 +77,16 @@ export class NewtabState {
    */
   arrangeable = $derived(!this.searching && this.view.kind === 'group');
   /** Zeigt die Hauptfläche das Raster (Gruppe oder automatische Gruppe)? */
-  showsGrid = $derived(this.view.kind !== 'library');
+  showsGrid = $derived(this.view.kind === 'group' || this.view.kind === 'smart' || (this.view.kind === 'cleanup' && this.searching));
+  /** Filter der Bibliothek; bleibt beim Wechsel der Ansicht erhalten. */
+  libraryFilter = $state<LibraryFilter>('all');
+  cleanup = $derived<CleanupSummary | null>(this.library ? cleanupSummary(this.library) : null);
   /** Was das Raster zeigt: Suchtreffer oder die aktuelle Ansicht. */
   visibleList = $derived<Favorite[]>(this.searching ? this.searchHits.map((h) => h.favorite) : this.groupFavorites);
   pageSlice = $derived(paginate(this.visibleList, this.page, this.perPage, this.arrangeable));
   /** Schlüssel der gezeigten Ansicht, für Übergänge beim Wechsel. */
   viewKey = $derived(
-    this.view.kind === 'group' ? `g:${this.currentGroup?.id ?? ''}` : this.view.kind === 'smart' ? `s:${this.view.smart}` : 'library'
+    this.view.kind === 'group' ? `g:${this.currentGroup?.id ?? ''}` : this.view.kind === 'smart' ? `s:${this.view.smart}` : this.view.kind
   );
   trashCount = $derived(this.library?.trash.length ?? 0);
 
@@ -122,8 +130,14 @@ export class NewtabState {
     if (remember && this.settings.startup.lastGroupId !== groupId) void commands.rememberGroup(groupId);
   }
 
-  selectLibrary(): void {
+  selectLibrary(filter?: LibraryFilter): void {
     this.view = { kind: 'library' };
+    if (filter) this.libraryFilter = filter;
+    this.searchText = '';
+  }
+
+  selectCleanup(): void {
+    this.view = { kind: 'cleanup' };
     this.searchText = '';
   }
 

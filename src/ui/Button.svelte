@@ -41,7 +41,8 @@
     transition: background var(--t-fast), border-color var(--t-fast), opacity var(--t-fast);
   }
 
-  .btn:hover:not(:disabled) {
+  .btn:hover:not(:disabled),
+  .btn:focus-visible {
     background: var(--surface-hover);
     border-color: var(--accent);
   }
@@ -57,7 +58,8 @@
     color: var(--accent-contrast);
   }
 
-  .primary:hover:not(:disabled) {
+  .primary:hover:not(:disabled),
+  .primary:focus-visible {
     background: color-mix(in srgb, var(--accent) 85%, white);
   }
 
@@ -72,7 +74,8 @@
     background: color-mix(in srgb, var(--danger) 10%, transparent);
   }
 
-  .danger:hover:not(:disabled) {
+  .danger:hover:not(:disabled),
+  .danger:focus-visible {
     background: var(--danger);
     border-color: var(--danger);
     color: #fff;

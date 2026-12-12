@@ -11,6 +11,7 @@
  */
 import { newId } from './ids';
 import type { Favorite, FavoriteSource, Group, IconChoice, Library, TrashEntry } from './types';
+import { rewriteOrigin } from './urls';
 
 export class DomainError extends Error {
   constructor(public readonly code: 'not-found' | 'default-group' | 'invalid') {
@@ -220,6 +221,49 @@ export function unarchiveFavorites(lib: Library, ids: string[], now: number): nu
   }
   for (const [groupId, list] of byGroup) insertIntoGroup(lib, list, groupId);
   return favs.length;
+}
+
+/** Setzt neue Namen für mehrere Favoriten (Aufräumen: lange Namen kürzen). */
+export function renameFavorites(lib: Library, changes: { id: string; alias: string }[], now: number): number {
+  let count = 0;
+  for (const change of changes) {
+    const fav = lib.favorites.find((f) => f.id === change.id);
+    const alias = change.alias.trim();
+    if (!fav || !alias || fav.alias === alias) continue;
+    fav.alias = alias;
+    fav.updatedAt = now;
+    count += 1;
+  }
+  return count;
+}
+
+/** Zieht Adressen von einem Ursprung auf einen anderen um; Pfad, Name und Icon bleiben. */
+export function moveOrigins(lib: Library, moves: { from: string; to: string }[], now: number): number {
+  let count = 0;
+  for (const fav of lib.favorites) {
+    for (const move of moves) {
+      const url = rewriteOrigin(fav.url, move.from, move.to);
+      if (!url) continue;
+      fav.url = url;
+      fav.updatedAt = now;
+      count += 1;
+      break;
+    }
+  }
+  return count;
+}
+
+/** Legt je Teil eine neue Gruppe an und verschiebt dessen Favoriten hinein. */
+export function splitIntoGroups(lib: Library, parts: { name: string; icon: string; color: string; ids: string[] }[], now: number): number {
+  let moved = 0;
+  for (const part of parts) {
+    const ids = part.ids.filter((id) => lib.favorites.some((f) => f.id === id));
+    if (ids.length === 0 || !part.name.trim()) continue;
+    const group = addGroup(lib, { name: part.name.trim(), icon: part.icon, color: part.color }, now);
+    moveFavorites(lib, ids, group.id, now);
+    moved += ids.length;
+  }
+  return moved;
 }
 
 export function recordVisit(lib: Library, id: string, now: number): void {

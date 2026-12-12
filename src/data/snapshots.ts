@@ -14,6 +14,7 @@ export type SnapshotReason =
   | 'before-import'
   | 'before-restore'
   | 'before-purge'  // vor endgültigem Löschen aus dem Papierkorb
+  | 'before-cleanup' // vor Sammeländerungen aus Aufräumen
   | 'before-reset'
   | 'manual';
 

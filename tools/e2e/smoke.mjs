@@ -99,15 +99,22 @@ try {
   }
   await page.locator('aside.panel .close').click();
 
-  // Verwaltung und Doppelte
-  await page.locator('[data-action="manager"]').click();
-  await page.waitForSelector('.dialog');
+  // Bibliothek, Aufräumen und Doppelte
+  await page.locator('[data-action="library"]').click();
+  await page.waitForSelector('.library .body .row');
   await page.waitForTimeout(350);
-  await page.screenshot({ path: join(shots, '08-verwaltung.png') });
-  await page.locator('.dialog .segmented button').nth(1).click();
+  await page.screenshot({ path: join(shots, '08-bibliothek.png') });
+  check('Bibliothek zeigt Favoriten', (await page.locator('.library .body .row').count()) > 0);
+  await page.locator('[data-action="cleanup"]').click();
+  await page.waitForSelector('.cleanup');
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: join(shots, '09-aufraeumen.png') });
+  await page.locator('.cleanup .card', { hasText: 'Doppelte' }).locator('button').first().click();
+  await page.waitForSelector('.dialog');
   await page.waitForTimeout(500);
   await page.screenshot({ path: join(shots, '09-doppelte.png') });
   await page.keyboard.press('Escape');
+  await page.locator('.sidebar .entry.group').first().click();
 
   // Papierkorb und Sicherungsstände
   await page.locator('[data-action="trash"]').click();

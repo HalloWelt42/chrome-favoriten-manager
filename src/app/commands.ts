@@ -58,6 +58,29 @@ export async function unarchiveFavorites(ids: string[]): Promise<number> {
   return (await repository.mutate((draft) => lib.unarchiveFavorites(draft, ids, now()))).result;
 }
 
+// -- Aufräumen: Sammeländerungen mit Sicherungsstand davor ---------------------------
+
+export async function archiveMany(ids: string[]): Promise<number> {
+  return (await repository.mutate((draft) => lib.archiveFavorites(draft, ids, now()), { snapshot: 'before-cleanup' })).result;
+}
+
+export async function renameFavorites(changes: { id: string; alias: string }[]): Promise<number> {
+  return (await repository.mutate((draft) => lib.renameFavorites(draft, changes, now()), { snapshot: 'before-cleanup' })).result;
+}
+
+export async function moveOrigins(moves: { from: string; to: string }[]): Promise<number> {
+  return (await repository.mutate((draft) => lib.moveOrigins(draft, moves, now()), { snapshot: 'before-cleanup' })).result;
+}
+
+export async function splitIntoGroups(parts: { name: string; ids: string[] }[]): Promise<number> {
+  return (
+    await repository.mutate(
+      (draft) => lib.splitIntoGroups(draft, parts.map((p) => ({ ...p, icon: '📁', color: draft.settings.accentColor })), now()),
+      { snapshot: 'before-cleanup' }
+    )
+  ).result;
+}
+
 export async function recordVisit(id: string): Promise<void> {
   await repository.mutate((draft) => lib.recordVisit(draft, id, now()), { quiet: true });
 }

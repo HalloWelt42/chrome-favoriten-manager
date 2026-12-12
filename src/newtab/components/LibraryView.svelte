@@ -46,7 +46,6 @@
     { key: 'lastVisited', label: 'colLastVisited', numeric: true }
   ];
 
-  let filter = $state<LibraryFilter>('all');
   let sort = $state<LibrarySort>({ key: 'lastVisited', descending: true });
   let selected = $state(new Set<string>());
   let anchor: string | null = null;
@@ -56,7 +55,7 @@
 
   const facts = $derived(libraryFacts(app.library!));
   const counts = $derived(filterCounts(app.library!, facts));
-  const list = $derived(libraryList(app.library!, { filter, text: app.searchText, sort }, facts));
+  const list = $derived(libraryList(app.library!, { filter: app.libraryFilter, text: app.searchText, sort }, facts));
   const visible = $derived(list.slice(0, shown));
   const selection = $derived(list.filter((f) => selected.has(f.id)));
   const allSelected = $derived(list.length > 0 && selection.length === list.length);
@@ -64,7 +63,7 @@
 
   // Neue Auswahl der Liste beginnt oben und ohne gewählte Einträge.
   $effect(() => {
-    void filter;
+    void app.libraryFilter;
     void app.searchText;
     void sort.key;
     void sort.descending;
@@ -158,7 +157,7 @@
 
   <div class="filters" role="toolbar" aria-label={t('libraryFiltersLabel')}>
     {#each LIBRARY_FILTERS as key (key)}
-      <button type="button" class="chip" class:on={filter === key} aria-pressed={filter === key} disabled={key !== 'all' && counts[key] === 0} onclick={() => (filter = key)}>
+      <button type="button" class="chip" class:on={app.libraryFilter === key} aria-pressed={app.libraryFilter === key} disabled={key !== 'all' && counts[key] === 0} onclick={() => (app.libraryFilter = key)}>
         {t(FILTER_LABELS[key])} <b>{formatNumber(counts[key])}</b>
       </button>
     {/each}

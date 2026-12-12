@@ -50,6 +50,7 @@
     font-size: 20px;
   }
 
+  .icon-btn:focus-visible,
   .icon-btn:hover:not(:disabled),
   .active {
     color: var(--text);

@@ -22,6 +22,7 @@
     'before-restore': 'snapshotBeforeRestore',
     'before-purge': 'snapshotBeforePurge',
     'before-reset': 'snapshotBeforeReset',
+    'before-cleanup': 'snapshotBeforeCleanup',
     manual: 'snapshotManual'
   };
 
